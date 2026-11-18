@@ -1,0 +1,73 @@
+# Decisions captured before the first build. Non-secret.
+
+name: KarnaBaan.ai
+score_min: 4.0
+
+model: claude
+
+roles:
+  - Senior Software Engineer
+  - Backend Engineer
+  - Distributed Systems Engineer
+
+stack:
+  - Go
+  - Kubernetes
+  - AWS
+
+location:
+  # India, plus remote roles that allow working from India.
+  # Onsite Dubai and Singapore are out unless the posting is remote from India.
+  onsite_countries:
+    - India
+  onsite_locations:
+    - Bengaluru
+    - Bangalore
+    - Hyderabad
+    - Pune
+    - Mumbai
+    - Delhi
+    - Noida
+    - Gurugram
+    - Gurgaon
+    - Chennai
+  remote_from: India
+
+resume:
+  repo: https://github.com/godfather-rana/resume
+  # Folder inside that repo. Change this if the repo already uses another path.
+  pdf_dir: tailored
+  master_cv: https://github.com/godfather-rana/resume
+
+tracker:
+  sheet_url: https://docs.google.com/spreadsheets/d/1fB-3rCPknMrauci4hnONTpdSoxA1WNymC3xnAx5BUIY/edit?usp=sharing
+  sheet_id: 1fB-3rCPknMrauci4hnONTpdSoxA1WNymC3xnAx5BUIY
+  pipeline_owns:
+    - discovered
+    - below_cutoff
+    - no_jd
+    - qualified
+    - tailored
+    - applying
+    - submitted
+    - needs_human
+  grok_owns:
+    - interviewing
+    - rejected
+    - offer
+
+sources:
+  employer_boards:
+    - greenhouse
+    - lever
+    - ashby
+    - workable
+  portals:
+    - linkedin
+    - naukri
+    - indeed
+    - hirist
+    - glassdoor
+    - instahyre
+    - cutshort
+    - wellfound
