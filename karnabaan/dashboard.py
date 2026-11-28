@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from . import config, db
+from . import config, db, referrals
 
 WEB = Path(__file__).with_name("web")
 PIPELINE = ("shortlisted", "prepared", "awaiting_approval", "approved", "submitted",
@@ -58,6 +58,16 @@ def _summary(r: Any) -> dict[str, Any]:
     }
 
 
+def _outreach(o: dict[str, Any]) -> dict[str, Any]:
+    keep = ("id", "job_id", "contact_id", "status", "name", "contact_title", "contact_company", "linkedin_url",
+            "email", "relation", "relation_detail", "company", "job_title", "job_url", "job_status", "score",
+            "connect_message", "ask_message", "follow_up_message", "sent_at", "replied_at", "next_follow_up",
+            "follow_ups", "notes", "updated_at")
+    out = {k: o.get(k) for k in keep}
+    out["next_action"] = referrals.next_action(o)
+    return out
+
+
 def api_jobs(scope: str) -> dict[str, Any]:
     with db.connect() as conn:
         if scope == "all":
@@ -76,8 +86,19 @@ def api_jobs(scope: str) -> dict[str, Any]:
             "GROUP BY d ORDER BY d DESC LIMIT 14").fetchall()
         sources = conn.execute(
             "SELECT COALESCE(source,'other'), COUNT(*) FROM jobs WHERE score IS NOT NULL GROUP BY 1").fetchall()
+        outreach = referrals.rows(conn)
+    by_job: dict[int, dict[str, int]] = {}
+    for o in outreach:
+        d = by_job.setdefault(o["job_id"], {"total": 0, "open": 0, "referred": 0})
+        d["total"] += 1
+        d["open"] += o["status"] in referrals.OPEN
+        d["referred"] += o["status"] == "referred"
+    jobs = [_summary(r) for r in rows]
+    for j in jobs:
+        j["referrals"] = by_job.get(j["id"])
     return {
-        "today": today, "jobs": [_summary(r) for r in rows], "counts": counts,
+        "outreach": [_outreach(o) for o in outreach], "referral_statuses": list(referrals.STATUSES),
+        "today": today, "jobs": jobs, "counts": counts,
         "relevant_today": relevant_today, "statuses": list(db.STATUSES), "user_statuses": list(USER_STATUSES),
         "cutoff": config.search().get("min_match_score", 75),
         "submitted_by_day": [{"day": d, "n": n} for d, n in submitted_by_day],
@@ -91,7 +112,14 @@ def api_job(job_id: int) -> dict[str, Any] | None:
         if not r:
             return None
         events = conn.execute("SELECT at, action, detail FROM events WHERE job_id=? ORDER BY id", (job_id,)).fetchall()
+        threads = [_outreach(o) for o in referrals.rows(conn, job_id)]
+        linked = {o["contact_id"] for o in threads}
+        known = [dict(c) for c in referrals.contacts_at(conn, r["company"] or "") if c["id"] not in linked]
     out = _summary(r)
+    out["referral_threads"] = threads
+    out["known_contacts"] = [{k: c[k] for k in ("id", "name", "title", "relation", "relation_detail", "linkedin_url")} for c in known]
+    nets = referrals.settings().get("networks", {})
+    out["search_links"] = _search_links(r["company"] or "", nets)
     score = _json(r["score_json"], {})
     out.update({
         "breakdown": score.get("breakdown", {}), "rationale": score.get("rationale"),
@@ -107,11 +135,71 @@ def api_job(job_id: int) -> dict[str, Any] | None:
     return out
 
 
+def _search_links(company: str, nets: dict[str, Any]) -> list[dict[str, str]]:
+    """Where to look for people. You open these yourself in LinkedIn."""
+    from urllib.parse import quote
+    links = []
+    school = nets.get("college", {}).get("linkedin_school")
+    if school:
+        links.append({"label": f"{nets['college'].get('label', 'Alumni')} at {company}",
+                      "url": f"https://www.linkedin.com/school/{school}/people/?keywords={quote(company)}"})
+    druva = nets.get("druva", {}).get("company")
+    if druva:
+        links.append({"label": f"Ex-{druva} at {company}",
+                      "url": "https://www.linkedin.com/search/results/people/?keywords="
+                             + quote(f"{company} {druva}")})
+    links.append({"label": f"Recruiters at {company}",
+                  "url": "https://www.linkedin.com/search/results/people/?keywords="
+                         + quote(f"{company} technical recruiter India")})
+    return links
+
+
+def add_referral(job_id: int, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    with db.connect() as conn:
+        r = conn.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+        if not r:
+            return 404, {"error": "not found"}
+        try:
+            if body.get("contact_id"):
+                cid = int(body["contact_id"])
+            else:
+                cid, _ = referrals.add_contact(conn, {
+                    "name": (body.get("name") or "").strip(), "company": body.get("company") or r["company"],
+                    "title": body.get("title"), "linkedin_url": body.get("linkedin_url"),
+                    "relation": body.get("relation") or "other", "relation_detail": body.get("relation_detail")})
+            referrals.link(conn, job_id, cid)
+        except ValueError as e:
+            return 400, {"error": str(e)}
+    return 200, api_job(job_id) or {}
+
+
+def update_outreach(oid: int, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    with db.connect() as conn:
+        referrals.ensure(conn)
+        o = conn.execute("SELECT job_id FROM outreach WHERE id=?", (oid,)).fetchone()
+        if not o:
+            return 404, {"error": "not found"}
+        try:
+            if body.get("redraft"):
+                referrals.redraft(conn, oid)
+            referrals.update(conn, oid, body.get("status"), notes=body.get("notes"),
+                             next_follow_up=body.get("next_follow_up"), followed_up=bool(body.get("nudged")),
+                             connect_message=body.get("connect_message"), ask_message=body.get("ask_message"),
+                             follow_up_message=body.get("follow_up_message"))
+        except ValueError as e:
+            return 400, {"error": str(e)}
+        job_id = o["job_id"]
+    return 200, api_job(job_id) or {}
+
+
 def update_job(job_id: int, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     with db.connect() as conn:
         r = conn.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
         if not r:
             return 404, {"error": "not found"}
+        if body.get("action") == "followed_up":  # logs it, schedules the next one
+            referrals.mark_application_followed_up(conn, job_id, body.get("note"))
+            body = {}
         status = body.get("status") or r["status"]
         if status != r["status"] and status not in USER_STATUSES:
             return 400, {"error": f"'{status}' is set by the pipeline, not the dashboard"}
@@ -121,6 +209,9 @@ def update_job(job_id: int, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 fields[key] = body[key] or None
         if status == "submitted" and r["status"] != "submitted":
             fields["submitted_at"] = db.now()
+            if not fields.get("follow_up_date") and not r["follow_up_date"]:
+                days = referrals.settings().get("application_follow_up_days", 7)
+                fields["follow_up_date"] = (db.dt.date.today() + db.dt.timedelta(days=days)).isoformat()
         if status != r["status"]:
             db.set_status(conn, job_id, status, "updated from dashboard", **fields)
         elif fields:
@@ -188,14 +279,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parts = urlparse(self.path).path.strip("/").split("/")
+        length = int(self.headers.get("Content-Length", 0))
+        try:
+            body = json.loads(self.rfile.read(length) or b"{}")
+        except json.JSONDecodeError:
+            return self._send_json(400, {"error": "bad json"})
         if len(parts) == 3 and parts[:2] == ["api", "job"] and parts[2].isdigit():
-            length = int(self.headers.get("Content-Length", 0))
-            try:
-                body = json.loads(self.rfile.read(length) or b"{}")
-            except json.JSONDecodeError:
-                return self._send_json(400, {"error": "bad json"})
-            code, data = update_job(int(parts[2]), body)
-            return self._send_json(code, data)
+            return self._send_json(*update_job(int(parts[2]), body))
+        if len(parts) == 4 and parts[:2] == ["api", "job"] and parts[2].isdigit() and parts[3] == "referrals":
+            return self._send_json(*add_referral(int(parts[2]), body))
+        if len(parts) == 3 and parts[:2] == ["api", "outreach"] and parts[2].isdigit():
+            return self._send_json(*update_outreach(int(parts[2]), body))
         self._send(404, b"Not found", "text/plain")
 
 

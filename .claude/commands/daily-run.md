@@ -63,7 +63,17 @@ Read the printed `needs_user_input` list and `gaps_to_address_honestly` in `appl
 
 For each prepared job, follow `/apply <id>`. Do at most ~30 per day. Never click the final Submit without Ameet's yes for that job.
 
-## 6. Report
+## 6. Referrals and follow-ups
+
+```bash
+./kb followups
+```
+
+- For each newly prepared job scoring 80+, run `/referrals <id>` (find people, draft, ask Ameet; never send without his yes).
+- List referral threads due (send the ask to `connected` people, one nudge to silent ones) and applications
+  due a follow-up, with the drafted text, so Ameet can approve or send them himself.
+
+## 7. Report
 
 ```bash
 ./kb export && ./kb summary

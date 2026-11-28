@@ -114,7 +114,7 @@ def daily_summary(conn: sqlite3.Connection, day: str | None = None) -> tuple[str
     submitted = events("status:submitted")
     rejected = q("SELECT * FROM jobs WHERE first_seen=? AND status IN ('filtered_out','scored_low','duplicate','already_applied','skipped')", day)
     open_short = q("SELECT * FROM jobs WHERE status IN ('shortlisted','prepared') ORDER BY score DESC")
-    followups = q("SELECT * FROM jobs WHERE follow_up_date IS NOT NULL AND follow_up_date<=? AND status='submitted'", day)
+    followups = q("SELECT * FROM jobs WHERE follow_up_date IS NOT NULL AND follow_up_date<=? AND status IN ('submitted','interviewing')", day)
 
     def line(r: sqlite3.Row, extra: str = "") -> str:
         score = f"{r['score']}/100 · " if r["score"] is not None else ""
@@ -139,6 +139,11 @@ def daily_summary(conn: sqlite3.Connection, day: str | None = None) -> tuple[str
     md += [line(r) for r in submitted] or ["- none"]
     md.append("\n## Follow-ups due")
     md += [line(r, f"· follow up {r['follow_up_date']}") for r in followups] or ["- none"]
+    from . import referrals
+    due_refs = [o for o in referrals.rows(conn, due_only=True) if o["status"] in referrals.OPEN]
+    md.append("\n## Referral outreach to act on")
+    md += [f"- [{o['id']}] {o['name']} ({o['relation']}) · {o['company']} — {o['job_title']} · {o['status']} → {referrals.next_action(o)}"
+           for o in due_refs] or ["- none"]
     md.append("\n## Rejected or unsuitable today, by reason")
     md += [f"- {k}: {v}" for k, v in sorted(reasons.items(), key=lambda kv: -kv[1])] or ["- none"]
     text = "\n".join(md) + "\n"

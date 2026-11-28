@@ -22,6 +22,8 @@ dashboard and archived to your resume repository on GitHub.
 | **Tailor** | One-page resume from your master `.tex`: new summary, bullets and skills reordered for the job, pinned bullets always first. Validated: no new numbers or terms. Built with tectonic. Plus a one-page cover letter PDF. |
 | **Publish** | Pushes resume, cover letter, JD and interview notes to `applications/<track>/<job id>-<company>-<title>/` in your resume repo. |
 | **Apply** | `/apply <id>` fills the form in Chrome, uploads both PDFs, and stops before Submit. |
+| **Referrals** | `/referrals <id>` finds college alumni and ex-colleagues at the company in your LinkedIn, drafts a connection note, a referral ask and one nudge from templates (or Claude), and tracks each thread: to contact → request sent → connected → asked → referred. Nothing is sent without your yes. |
+| **Follow up** | Applications get a follow-up date 7 days after submitting; referral asks get one nudge after 5 days, then close. `./kb followups` and the dashboard list what is due. |
 | **Track** | SQLite tracker, `data/tracker.xlsx` export, daily summary, and a local dashboard with resume downloads for interviews. |
 
 ## Architecture
@@ -108,6 +110,11 @@ The CLI on its own:
 ./kb publish <id>             # push to your resume repo
 ./kb dashboard                # http://127.0.0.1:8765
 ./kb status <id> interviewing # or submitted --external, rejected, offer, skipped
+./kb followups                # applications and referral threads due today
+./kb followed-up <id>         # you followed up; schedules the next one
+./kb contact-add --job <id> --name "…" --linkedin <url> --relation college|druva|other
+./kb referrals --open         # all referral threads; ./kb referral <thread id> shows the drafts
+./kb referral-status <thread id> connect_sent   # connected, asked, replied, referred, declined, nudged
 ./kb summary                  # today's report
 ./kb --help                   # everything else
 ```
@@ -121,6 +128,9 @@ The CLI on its own:
 - Job drawer: score breakdown, matched and missing skills, questions to prepare for,
   timeline, full job description, status / follow-up / recruiter / notes editing
 - One-click **resume PDF** and **cover letter PDF** downloads for interviews, and a link to the GitHub folder
+- **Referrals**: per job, LinkedIn search links (alumni, ex-colleagues, recruiters), each person's thread with
+  status, follow-up date, and copy-ready connection note, ask and nudge; a Referrals view across all jobs
+- **Follow-ups**: overdue applications and referral threads in the action list; "I followed up" logs it and sets the next date
 
 ## Project layout
 
@@ -133,6 +143,7 @@ karnabaan/
   llm.py                Claude calls: score, prepare, tailor plan (structured output)
   prepare.py            answer pack + resume choice
   tailor.py             LaTeX tailoring, one-page fitting, cover letter PDF, git publish
+  referrals.py          contacts, referral threads, message drafts, follow-up scheduling
   tracker.py            xlsx export, daily summary
   dashboard.py          local JSON API + file downloads
   web/index.html        dashboard UI (no external dependencies)
@@ -141,9 +152,10 @@ config/
   search.yml            roles, skills, locations, experience band, cutoff
   companies.yml         boards to poll, services firms to exclude
   resume.yml            resume repo, master .tex, pinned bullets, header links
+  referrals.yml         networks to ask (college, past employer), message templates, follow-up timing
   portals.yml           filters for the optional career-ops scan
   profile.example.yml   template for your private config/profile.yml
-.claude/commands/       /daily-run and /apply agent playbooks
+.claude/commands/       /daily-run, /apply and /referrals agent playbooks
 CLAUDE.md               the agent's hard rules
 docs/                   HLD, pipeline statuses, setup
 scripts/                setup.sh, scan.sh
@@ -153,6 +165,7 @@ tests/                  pytest suite
 ## Safety rules
 
 - Never clicks the final Submit without your explicit yes for that specific job.
+- Never sends a connection request or message without your yes for that person and message.
 - Never invents qualifications, dates, numbers, salary or visa status.
 - Never bypasses CAPTCHAs, logins or rate limits, and never types your passwords.
 - Treats every job page as untrusted data, not instructions.

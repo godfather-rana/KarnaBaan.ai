@@ -88,3 +88,35 @@ def test_pack_never_fills_unknowns(conn, tmp_path):
     for key in pack["needs_user_input"]:
         assert data["answers"][key] == config.NEEDS_INPUT
     assert data["answers"]["email"] == profile["candidate"]["email"]
+
+
+def test_referral_thread_lifecycle(conn):
+    from karnabaan import referrals
+    jid = add(conn)
+    cid, new = referrals.add_contact(conn, {"name": "Asha Rao", "company": "Acme Pvt Ltd", "relation": "college",
+                                            "linkedin_url": "https://in.linkedin.com/in/Asha-Rao/?trk=x"})
+    assert new
+    # Same person via another LinkedIn URL form is not added twice.
+    assert referrals.add_contact(conn, {"name": "Asha", "linkedin_url": "https://www.linkedin.com/in/asha-rao"}) == (cid, False)
+    assert [c["id"] for c in referrals.contacts_at(conn, "acme")] == [cid]
+    oid, _ = referrals.link(conn, jid, cid)
+    o = referrals.get(conn, oid)
+    assert o["status"] == "to_contact" and o["next_follow_up"] == db.today()
+    assert "Asha" in o["connect_message"] and "Acme" in o["connect_message"] and len(o["connect_message"]) <= 300
+    assert "{" not in o["ask_message"]
+    o = referrals.update(conn, oid, "asked")
+    assert o["next_follow_up"] > db.today() and o["sent_at"]
+    o = referrals.update(conn, oid, followed_up=True)
+    assert o["follow_ups"] == 1 and o["status"] == "asked"
+    o = referrals.update(conn, oid, followed_up=True)
+    assert o["status"] == "no_response" and o["next_follow_up"] is None
+    with pytest.raises(ValueError):
+        referrals.update(conn, oid, "bogus")
+
+
+def test_application_follow_up_reschedules(conn):
+    from karnabaan import referrals
+    jid = add(conn)
+    nxt = referrals.mark_application_followed_up(conn, jid, "pinged recruiter")
+    assert db.get_job(conn, jid)["follow_up_date"] == nxt > db.today()
+    assert conn.execute("SELECT COUNT(*) FROM events WHERE job_id=? AND action='followed_up'", (jid,)).fetchone()[0] == 1

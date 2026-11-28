@@ -24,13 +24,18 @@ the portals in Ameet's own logged-in Chrome, and filling application forms.
    status are filled. Portals that show "Applied" on a job mean `./kb status <id> already_applied`.
 6. Salary: fill current/expected CTC only when the form makes it required
    (`disclose_ctc: only_when_required`).
-7. Keep the pace human: one portal search at a time, a few seconds between pages, at most
+7. **Never send a LinkedIn connection request, message, InMail or email on Ameet's behalf** without his
+   yes in chat for that specific person and message. Searching and reading profiles is fine. Never
+   contact anyone currently at Druva about the job search.
+8. Keep the pace human: one portal search at a time, a few seconds between pages, at most
    ~30 application forms a day.
 
 ## Commands
 
 - `/daily-run` — the full daily workflow.
 - `/apply <job id>` — fill one prepared application and stop before Submit.
+- `/referrals <job id>` — find AIT Pune alumni and ex-Druva people at that company, draft messages, track them.
+- `./kb followups` — applications and referral threads due today.
 
 ## Files
 
@@ -38,6 +43,7 @@ the portals in Ameet's own logged-in Chrome, and filling application forms.
 - `config/resume.yml` — resume repo, master `.tex`, pinned bullets, header links.
 - `config/search.yml` — roles, skills, locations, cutoff (75/100).
 - `config/companies.yml` — employer boards polled, services firms excluded.
+- `config/referrals.yml` — networks (college, Druva), message templates, follow-up timing.
 - `data/karnabaan.db` — the tracker database; `data/tracker.xlsx` — its spreadsheet export.
 - `./kb dashboard` — local UI at http://127.0.0.1:8765.
 - `reports/daily-<date>.md` — daily summaries.

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import config, db, filters, prepare, sources, tracker
+from . import config, db, filters, prepare, referrals, sources, tracker
 
 MIN_JD_CHARS = 400
 
@@ -376,6 +376,130 @@ def cmd_daily(a: argparse.Namespace) -> None:
     cmd_summary(argparse.Namespace(date=None))
 
 
+# ---------------------------------------------------------------- referrals & follow-ups
+
+def _contact_args(a: argparse.Namespace) -> dict[str, Any]:
+    return {"name": a.name, "company": a.company, "title": a.title, "linkedin_url": a.linkedin,
+            "email": a.email, "relation": a.relation, "relation_detail": a.detail, "notes": a.note}
+
+
+def cmd_contact_add(a: argparse.Namespace) -> None:
+    with db.connect() as conn:
+        company = a.company
+        if a.job and not company:
+            company = db.get_job(conn, a.job)["company"]
+        cid, new = referrals.add_contact(conn, {**_contact_args(a), "company": company})
+        print(f"Contact {cid} {'added' if new else 'already known'}: {a.name}")
+        if a.job:
+            oid, _ = referrals.link(conn, a.job, cid)
+            print(f"Outreach {oid} for job {a.job}. Messages: ./kb referral show {oid}")
+
+
+def cmd_contact_add_json(a: argparse.Namespace) -> None:
+    """[{name, company, title, linkedin_url, relation, relation_detail, job_id}] from a portal search."""
+    items = json.loads(Path(a.file).read_text(encoding="utf-8"))
+    added = linked = 0
+    with db.connect() as conn:
+        for c in items:
+            cid, new = referrals.add_contact(conn, c)
+            added += new
+            if c.get("job_id"):
+                linked += referrals.link(conn, int(c["job_id"]), cid)[1]
+    print(f"{added} new contacts, {linked} new outreach threads ({len(items)} in file)")
+
+
+def cmd_contact_list(a: argparse.Namespace) -> None:
+    with db.connect() as conn:
+        if a.company:
+            rows = referrals.contacts_at(conn, a.company)
+        else:
+            referrals.ensure(conn)
+            rows = conn.execute("SELECT * FROM contacts ORDER BY company, name").fetchall()
+    for r in rows:
+        print(f"[{r['id']}] {r['name']} · {r['title'] or ''} @ {r['company'] or '?'} · {r['relation']}"
+              f"{' (' + r['relation_detail'] + ')' if r['relation_detail'] else ''}  {r['linkedin_url'] or ''}")
+    print(f"{len(rows)} contacts")
+
+
+def cmd_referral_list(a: argparse.Namespace) -> None:
+    with db.connect() as conn:
+        rows = referrals.rows(conn, a.job, due_only=a.due)
+    for o in rows:
+        if a.open and o["status"] not in referrals.OPEN:
+            continue
+        due = f" · due {o['next_follow_up']}" if o["next_follow_up"] else ""
+        print(f"[{o['id']}] {o['status']:<12} {o['name']} ({o['relation']}) → job {o['job_id']} "
+              f"{o['company']} — {o['job_title']}{due}\n      next: {referrals.next_action(o)}")
+    print(f"{len(rows)} outreach threads")
+
+
+def cmd_referral_show(a: argparse.Namespace) -> None:
+    with db.connect() as conn:
+        o = next((r for r in referrals.rows(conn) if r["id"] == a.id), None)
+    if not o:
+        raise SystemExit(f"No outreach with id {a.id}")
+    print(f"{o['name']} · {o['contact_title'] or ''} @ {o['contact_company'] or o['company']} · {o['relation']}")
+    print(f"LinkedIn: {o['linkedin_url'] or '-'}\nJob {o['job_id']}: {o['company']} — {o['job_title']}")
+    print(f"Status: {o['status']} · next: {referrals.next_action(o)} · follow-up {o['next_follow_up'] or '-'}\n")
+    for key in ("connect_message", "ask_message", "follow_up_message"):
+        print(f"--- {key.replace('_message', '')} ({len(o[key] or '')} chars)\n{o[key] or ''}\n")
+
+
+def cmd_referral_draft(a: argparse.Namespace) -> None:
+    with db.connect() as conn:
+        o = referrals.get(conn, a.id)
+        if not a.llm:
+            referrals.redraft(conn, a.id)
+        else:
+            from . import llm
+            job = db.get_job(conn, o["job_id"])
+            contact = conn.execute("SELECT * FROM contacts WHERE id=?", (o["contact_id"],)).fetchone()
+            shared = {"college": f"both studied at {referrals.settings()['networks']['college']['school']}",
+                      "druva": "both worked at Druva"}.get(contact["relation"], "no shared connection")
+            if contact["relation_detail"]:
+                shared += f" ({contact['relation_detail']})"
+            msgs = llm.referral_messages(config.profile(), job, contact, shared)
+            links = {"{job_url}": job["url"] or "", "{resume_url}": job["resume_url"] or "(resume link)"}
+            for k, v in list(msgs.items()):
+                for ph, real in links.items():
+                    v = v.replace(ph, real)
+                msgs[k] = v
+            if len(msgs["connect"]) > 300:
+                msgs["connect"] = msgs["connect"][:297].rsplit(" ", 1)[0] + "…"
+            referrals.redraft(conn, a.id, msgs)
+    cmd_referral_show(a)
+
+
+def cmd_referral_status(a: argparse.Namespace) -> None:
+    with db.connect() as conn:
+        o = referrals.update(conn, a.id, None if a.status == "nudged" else a.status,
+                             notes=a.note, next_follow_up=a.follow_up, followed_up=a.status == "nudged")
+    print(f"Outreach {a.id} → {o['status']} · next follow-up {o['next_follow_up'] or '-'}")
+
+
+def cmd_followups(a: argparse.Namespace) -> None:
+    today = db.today()
+    with db.connect() as conn:
+        apps = conn.execute("SELECT * FROM jobs WHERE follow_up_date IS NOT NULL AND follow_up_date<=? "
+                            "AND status IN ('submitted','interviewing') ORDER BY follow_up_date", (today,)).fetchall()
+        outs = [o for o in referrals.rows(conn, due_only=True) if o["status"] in referrals.OPEN]
+    print(f"Applications to follow up ({len(apps)}):")
+    for r in apps:
+        print(f"  [{r['id']}] {r['company']} — {r['title']} · due {r['follow_up_date']} · {r['recruiter'] or 'no contact yet'}")
+    print(f"\nReferral threads to act on ({len(outs)}):")
+    for o in outs:
+        print(f"  [{o['id']}] {o['name']} ({o['relation']}) · {o['company']} · {o['status']} → {referrals.next_action(o)}")
+    if apps:
+        print("\nAfter following up on an application: ./kb followed-up <job id> --note '...'")
+
+
+def cmd_followed_up(a: argparse.Namespace) -> None:
+    with db.connect() as conn:
+        db.get_job(conn, a.id)
+        nxt = referrals.mark_application_followed_up(conn, a.id, a.note)
+    print(f"Job {a.id}: follow-up logged, next one {nxt}")
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="kb", description="KarnaBaan job pipeline. Nothing here clicks Submit.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -488,6 +612,56 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--no-score", action="store_true")
     s.add_argument("--export-scores", help="instead of API scoring, write jobs to this file for in-session scoring")
     s.set_defaults(fn=cmd_daily)
+
+    s = sub.add_parser("contact-add", help="add a referral contact (college alum, ex-colleague, recruiter)")
+    s.add_argument("--name", required=True)
+    s.add_argument("--company", help="their current company (defaults to the job's company with --job)")
+    s.add_argument("--title")
+    s.add_argument("--linkedin", help="https://www.linkedin.com/in/<handle>/")
+    s.add_argument("--email")
+    s.add_argument("--relation", choices=referrals.RELATIONS, default="other")
+    s.add_argument("--detail", help="e.g. 'AIT 2019 batch' or 'Druva 2020-23'")
+    s.add_argument("--note")
+    s.add_argument("--job", type=int, help="also open a referral thread for this job, with drafted messages")
+    s.set_defaults(fn=cmd_contact_add)
+
+    s = sub.add_parser("contact-add-json", help="add many contacts: [{name, company, title, linkedin_url, relation, relation_detail, job_id}]")
+    s.add_argument("file")
+    s.set_defaults(fn=cmd_contact_add_json)
+
+    s = sub.add_parser("contacts", help="list referral contacts")
+    s.add_argument("--company")
+    s.set_defaults(fn=cmd_contact_list)
+
+    s = sub.add_parser("referrals", help="list referral threads")
+    s.add_argument("--job", type=int)
+    s.add_argument("--due", action="store_true", help="only threads whose follow-up is due")
+    s.add_argument("--open", action="store_true", help="hide closed threads")
+    s.set_defaults(fn=cmd_referral_list)
+
+    s = sub.add_parser("referral", help="show one referral thread and its drafted messages")
+    s.add_argument("id", type=int)
+    s.set_defaults(fn=cmd_referral_show)
+
+    s = sub.add_parser("referral-draft", help="redraft a thread's messages (templates, or --llm for Claude)")
+    s.add_argument("id", type=int)
+    s.add_argument("--llm", action="store_true")
+    s.set_defaults(fn=cmd_referral_draft)
+
+    s = sub.add_parser("referral-status", help="record what happened on a referral thread")
+    s.add_argument("id", type=int)
+    s.add_argument("status", choices=(*referrals.STATUSES, "nudged"))
+    s.add_argument("--note")
+    s.add_argument("--follow-up", help="YYYY-MM-DD; overrides the automatic date")
+    s.set_defaults(fn=cmd_referral_status)
+
+    s = sub.add_parser("followups", help="applications and referral threads that need a follow-up today")
+    s.set_defaults(fn=cmd_followups)
+
+    s = sub.add_parser("followed-up", help="log that you followed up on an application; schedules the next one")
+    s.add_argument("id", type=int)
+    s.add_argument("--note")
+    s.set_defaults(fn=cmd_followed_up)
 
     a = p.parse_args(argv)
     a.fn(a)

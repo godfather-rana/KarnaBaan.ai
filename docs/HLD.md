@@ -46,6 +46,7 @@ flowchart TB
 | `llm.py` | Score (rubric JSON), draft cover letter and answers, plan resume tailoring | Structured outputs, prompt caching, refusal fallback |
 | `tailor.py` | Render tailored LaTeX, validate, fit to one page, build cover letter PDF, publish to git | Bullet text is never edited |
 | `db.py` | Schema, status lifecycle, audit events, URL canonicalisation | SQLite |
+| `referrals.py` | Contacts, one referral thread per (job, person), template drafts, follow-up dates | Never sends anything |
 | `dashboard.py` | Local JSON API and file downloads | Bound to 127.0.0.1 |
 | Agent playbooks | Portal search in Chrome, form filling, approval gate | `.claude/commands/*.md` |
 
@@ -99,12 +100,33 @@ sequenceDiagram
   Agent->>KB: status <id> submitted (follow-up +7 days)
 ```
 
+## Referral threads
+
+```mermaid
+stateDiagram-v2
+  [*] --> to_contact: /referrals or dashboard adds a person
+  to_contact --> connect_sent: you send the connection note
+  connect_sent --> connected: they accept
+  connected --> asked: you send the referral ask
+  asked --> replied
+  asked --> referred
+  replied --> referred
+  asked --> no_response: one nudge after 5 days, closed after 12
+  connect_sent --> no_response
+  replied --> declined
+```
+
+Messages come from `config/referrals.yml` templates filled with profile facts (or Claude with the same
+no-invention rule). Connection notes are capped at 300 characters.
+
 ## Data model
 
 | Table | Key columns |
 |---|---|
 | `jobs` | `url` (canonical, unique), `fingerprint` (company + title), `status`, `score`, `score_json`, `missing_skills`, `exp_min/exp_max`, `resume_path`, `cover_letter_path`, `answers_path`, `resume_url`, `follow_up_date`, `submitted_at` |
 | `events` | `job_id`, `at`, `action`, `detail`: the audit trail shown as the dashboard timeline |
+| `contacts` | `name`, `company_key`, `linkedin_url` (canonical, unique), `relation` (college / druva / other), `relation_detail` |
+| `outreach` | `job_id` + `contact_id` (unique), `status`, three drafted messages, `sent_at`, `next_follow_up`, `follow_ups` |
 | `applied_history` | Past applications imported from CSV or from the resume repo; used for dedupe |
 
 ## Resume tailoring guarantees

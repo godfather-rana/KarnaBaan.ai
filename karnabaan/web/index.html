@@ -44,7 +44,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .seg button{border:0;background:transparent;padding:7px 12px;cursor:pointer;color:var(--ink-2)}
 .seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
 main{max-width:1440px;margin:0 auto;padding:20px 24px 60px}
-.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);cursor:pointer;transition:border-color .15s}
 .kpi:hover{border-color:var(--accent)}
 .kpi .n{font-size:26px;font-weight:700;letter-spacing:-.02em}
@@ -99,6 +99,16 @@ th:hover{color:var(--ink)}
 tbody tr{cursor:pointer}tbody tr:hover td{background:var(--panel-2)}
 .tbl{overflow:auto;max-height:70vh}
 .st{font-size:11.5px;padding:3px 9px;border-radius:99px;white-space:nowrap;font-weight:600}
+.rf{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel-2);display:grid;gap:8px}
+.rf-h{display:flex;gap:10px;align-items:center}
+.rf-h .who{min-width:0;flex:1}.rf-h .who b{display:block}.rf-h .who span{color:var(--muted);font-size:12px}
+.rf-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rf select,.rf input[type=date]{border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:var(--panel);font-size:12.5px}
+.btn.sm{padding:4px 9px;font-size:12px;border-radius:8px}
+.msg{white-space:pre-wrap;font-size:12.5px;background:var(--panel);border:1px solid var(--line-2);border-radius:8px;padding:8px 10px;color:var(--ink-2);max-height:160px;overflow:auto}
+details.rfd summary{cursor:pointer;color:var(--accent);font-size:12.5px}
+.links{display:flex;gap:6px;flex-wrap:wrap}
+.next{font-size:12px;color:var(--ink-2)}
 /* drawer */
 .scrim{position:fixed;inset:0;background:rgba(10,12,16,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
 .scrim.on{opacity:1;pointer-events:auto}
@@ -132,6 +142,7 @@ tbody tr{cursor:pointer}tbody tr:hover td{background:var(--panel-2)}
 .note{background:var(--warn-soft);color:var(--warn);padding:10px 12px;border-radius:10px;font-size:12.5px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;z-index:40}
 .toast.on{opacity:1;transform:translateX(-50%)}
+@media (max-width:1300px){.kpis{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.row{grid-template-columns:1fr}}
 @media (max-width:640px){.top-in,main{padding-left:16px;padding-right:16px}.kpis{grid-template-columns:repeat(2,1fr)}
   .form{grid-template-columns:1fr}.bd .r{grid-template-columns:120px 1fr 36px}.fstep{grid-template-columns:96px 1fr 32px}
@@ -145,7 +156,7 @@ tbody tr{cursor:pointer}tbody tr:hover td{background:var(--panel-2)}
   <label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" placeholder="Search company, role, skill…  ( / )" autocomplete="off"></label>
   <div class="tools">
-    <div class="seg" id="view"><button data-v="board" class="on">Board</button><button data-v="table">Table</button></div>
+    <div class="seg" id="view"><button data-v="board" class="on">Board</button><button data-v="table">Table</button><button data-v="referrals">Referrals</button></div>
     <div class="seg" id="scope"><button data-s="pipeline" class="on">Pipeline</button><button data-s="all">All scored</button></div>
     <button class="btn" id="theme" title="Toggle theme">◐</button>
     <button class="btn" id="refresh" title="Refresh">↻</button>
@@ -156,7 +167,7 @@ tbody tr{cursor:pointer}tbody tr:hover td{background:var(--panel-2)}
   <section class="kpis" id="kpis"></section>
   <section class="row">
     <div class="card"><h3>Funnel</h3><div class="funnel" id="funnel"></div></div>
-    <div class="card"><h3>Follow-ups &amp; action needed</h3><div class="due" id="due"></div></div>
+    <div class="card"><h3>Follow-ups, referrals &amp; action needed</h3><div class="due" id="due"></div></div>
   </section>
   <div class="bar">
     <h2 id="listTitle">Pipeline</h2>
@@ -192,6 +203,16 @@ const STATUS_STYLE = {
   already_applied: ["Already applied", "var(--line-2)", "var(--muted)"], filtered_out: ["Filtered", "var(--line-2)", "var(--muted)"],
   duplicate: ["Duplicate", "var(--line-2)", "var(--muted)"], qualified: ["To score", "var(--line-2)", "var(--muted)"],
 };
+const REF_STYLE = {
+  to_contact: ["To contact", "var(--line-2)", "var(--ink-2)"], connect_sent: ["Request sent", "var(--info-soft)", "var(--info)"],
+  connected: ["Connected · ask now", "var(--warn-soft)", "var(--warn)"], asked: ["Asked", "var(--accent-soft)", "var(--accent)"],
+  replied: ["Replied", "var(--warn-soft)", "var(--warn)"], referred: ["Referred ✓", "var(--good-soft)", "var(--good)"],
+  declined: ["Declined", "var(--bad-soft)", "var(--bad)"], no_response: ["No response", "var(--line-2)", "var(--muted)"],
+};
+const REL = {college: ["AIT alum", "info"], druva: ["Ex-Druva", "acc"], other: ["Other", ""]};
+const OPEN_REF = ["to_contact", "connect_sent", "connected", "asked", "replied"];
+const refPill = s => { const [l, bg, fg] = REF_STYLE[s] || [s, "var(--line-2)", "var(--ink-2)"]; return `<span class="st" style="background:${bg};color:${fg}">${esc(l)}</span>`; };
+const relTag = r => { const [l, c] = REL[r] || [r, ""]; return `<span class="tag ${c}">${esc(l)}</span>`; };
 const HUES = [210, 160, 30, 280, 340, 190, 100, 0, 250, 50];
 const avatarColor = name => `hsl(${HUES[[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % HUES.length]} 45% 45%)`;
 const statusPill = s => { const [l, bg, fg] = STATUS_STYLE[s] || [s, "var(--line-2)", "var(--ink-2)"]; return `<span class="st" style="background:${bg || "var(--line-2)"};color:${fg || "var(--ink-2)"}">${esc(l)}</span>`; };
@@ -221,14 +242,18 @@ function filtered() {
 function render() {
   const c = DATA.counts, jobs = DATA.jobs, today = DATA.today;
   const n = s => s.reduce((a, k) => a + (c[k] || 0), 0);
-  const dueJobs = jobs.filter(j => j.follow_up_date && j.status === "submitted" && j.follow_up_date <= today);
+  const dueJobs = jobs.filter(j => j.follow_up_date && ["submitted", "interviewing"].includes(j.status) && j.follow_up_date <= today);
+  const out = DATA.outreach || [];
+  const openRefs = out.filter(o => OPEN_REF.includes(o.status));
+  const dueRefs = openRefs.filter(o => o.next_follow_up && o.next_follow_up <= today);
   $("#kpis").innerHTML = [
     ["Relevant found today", DATA.relevant_today, "all"],
     ["In pipeline", n(["shortlisted", "prepared", "awaiting_approval", "approved"]), "todo"],
     ["Waiting for you", n(["awaiting_approval", "approved"]), "waiting"],
     ["Applied", n(["submitted"]), "applied"],
     ["Interviews & offers", n(["interviewing", "offer"]), "interview"],
-    ["Follow-ups due", dueJobs.length, "applied", dueJobs.length ? "alert" : ""],
+    ["Follow-ups due", dueJobs.length + dueRefs.length, "applied", dueJobs.length + dueRefs.length ? "alert" : ""],
+    ["Referrals open · got", `${openRefs.length}<small style="font-size:15px;color:var(--good)"> · ${out.filter(o => o.status === "referred").length}</small>`, "referrals"],
   ].map(([l, v, col, cls]) => `<div class="kpi ${cls || ""}" data-col="${col}"><div class="n">${v}</div><div class="l">${l}</div></div>`).join("");
 
   const steps = [
@@ -244,6 +269,7 @@ function render() {
 
   const action = [
     ...dueJobs.map(j => ({j, tag: `<span class="tag bad">follow up · ${fmtDate(j.follow_up_date)}</span>`})),
+    ...dueRefs.map(o => ({j: {id: o.job_id, company: o.company, title: `${o.name} · ${o.next_action}`}, tag: refPill(o.status)})),
     ...jobs.filter(j => ["awaiting_approval", "approved"].includes(j.status)).map(j => ({j, tag: `<span class="tag warn">approve &amp; submit</span>`})),
     ...jobs.filter(j => j.follow_up_date && j.status === "submitted" && j.follow_up_date > today)
       .sort((a, b) => a.follow_up_date.localeCompare(b.follow_up_date)).slice(0, 5)
@@ -259,6 +285,8 @@ function render() {
   }).join("");
   $("#listTitle").textContent = state.scope === "all" ? "All scored jobs" : "Pipeline";
   document.querySelectorAll("#view button").forEach(b => b.classList.toggle("on", b.dataset.v === state.view));
+  $("#chips").style.display = $(".minscore").style.display = state.view === "referrals" ? "none" : "";
+  if (state.view === "referrals") { $("#listTitle").textContent = "Referral outreach"; return renderReferrals(); }
   state.view === "board" && state.scope === "pipeline" ? renderBoard() : renderTable();
 }
 
@@ -281,6 +309,7 @@ function card(j) {
       ${j.experience ? `<span class="tag" title="${esc(j.experience)}">${esc(j.experience.length > 18 ? j.experience.slice(0, 16) + "…" : j.experience)}</span>` : ""}
       ${due !== null ? `<span class="tag ${due <= 0 ? "bad" : ""}">${due <= 0 ? "follow up now" : "follow up " + fmtDate(j.follow_up_date)}</span>` : ""}
       ${j.source ? `<span class="tag acc">${esc(j.source.replace("career-ops:", ""))}</span>` : ""}
+      ${j.referrals ? `<span class="tag ${j.referrals.referred ? "good" : "info"}" title="Referral threads">🤝 ${j.referrals.referred ? "referred" : j.referrals.open + " open"}</span>` : ""}
       ${fileIcons(j)}
     </div></article>`;
 }
@@ -311,6 +340,39 @@ function renderTable() {
   </tbody></table></div>`;
 }
 
+function renderReferrals() {
+  const q = state.q.toLowerCase();
+  const list = (DATA.outreach || []).filter(o => !q || [o.name, o.company, o.job_title, o.contact_title, o.relation].join(" ").toLowerCase().includes(q));
+  const order = s => OPEN_REF.includes(s) ? 0 : 1;
+  list.sort((a, b) => order(a.status) - order(b.status) || String(a.next_follow_up || "9").localeCompare(String(b.next_follow_up || "9")));
+  $("#list").innerHTML = list.length ? `<div class="card tbl"><table><thead><tr><th>Contact</th><th>For job</th><th>Status</th><th>Next step</th><th>Due</th><th></th></tr></thead><tbody>
+    ${list.map(o => `<tr data-id="${o.job_id}"><td><b>${esc(o.name)}</b> ${relTag(o.relation)}<div class="jc-c">${esc(o.contact_title || "")}${o.relation_detail ? " · " + esc(o.relation_detail) : ""}</div></td>
+      <td><b>${esc(o.company)}</b><div class="jc-c">${esc(o.job_title)}</div></td><td>${refPill(o.status)}</td><td class="next">${esc(o.next_action)}</td>
+      <td>${o.next_follow_up ? `<span class="tag ${o.next_follow_up <= DATA.today ? "bad" : ""}">${fmtDate(o.next_follow_up)}</span>` : ""}</td>
+      <td>${o.linkedin_url ? `<a class="btn sm" href="${esc(o.linkedin_url)}" target="_blank">LinkedIn ↗</a>` : ""}</td></tr>`).join("")}
+    </tbody></table></div>`
+    : `<div class="card" style="padding:18px"><b>No referral threads yet.</b><p class="empty">Open a job, then use <i>Find people</i> to search AIT Pune alumni and ex-Druva colleagues there, and add them under <i>Referrals</i>. Or ask Claude: <code>/referrals &lt;job id&gt;</code>.</p></div>`;
+}
+
+function refThread(o) {
+  const msgs = [["connect_message", "Connection note"], ["ask_message", "Referral ask"], ["follow_up_message", "Nudge"]];
+  const primary = {to_contact: "connect_message", connect_sent: "follow_up_message", connected: "ask_message", asked: "follow_up_message"}[o.status];
+  return `<div class="rf" data-oid="${o.id}">
+    <div class="rf-h"><div class="av" style="background:${avatarColor(o.name)}">${esc(o.name[0].toUpperCase())}</div>
+      <div class="who"><b>${esc(o.name)} ${relTag(o.relation)}</b><span>${esc(o.contact_title || "")}${o.relation_detail ? " · " + esc(o.relation_detail) : ""}</span></div>
+      ${o.linkedin_url ? `<a class="btn sm" href="${esc(o.linkedin_url)}" target="_blank">Profile ↗</a>` : ""}</div>
+    <div class="rf-row">
+      <select data-f="status">${DATA.referral_statuses.map(s => `<option value="${s}" ${s === o.status ? "selected" : ""}>${REF_STYLE[s][0]}</option>`).join("")}</select>
+      <label class="next">Follow-up <input type="date" data-f="next_follow_up" value="${esc(o.next_follow_up || "")}"></label>
+      ${["connect_sent", "asked"].includes(o.status) ? `<button class="btn sm" data-act="nudged" title="You sent the nudge">Nudge sent</button>` : ""}
+    </div>
+    <div class="next">Next: <b>${esc(o.next_action || "done")}</b>${o.follow_ups ? ` · nudged ${o.follow_ups}×` : ""}</div>
+    ${msgs.map(([k, l]) => `<details class="rfd" ${k === primary ? "open" : ""}><summary>${l} <span class="jc-c">(${(o[k] || "").length} chars)</span></summary>
+      <div class="msg" contenteditable="true" data-msg="${k}">${esc(o[k] || "")}</div>
+      <div class="rf-row" style="margin-top:6px"><button class="btn sm" data-copy="${k}">Copy</button><button class="btn sm" data-savemsg="${k}">Save edit</button></div></details>`).join("")}
+  </div>`;
+}
+
 async function openJob(id) {
   const r = await fetch(`/api/job/${id}`); if (!r.ok) return;
   const j = await r.json();
@@ -338,8 +400,24 @@ async function openJob(id) {
         <label>Follow-up date<input type="date" name="follow_up_date" value="${esc(j.follow_up_date || "")}"></label>
         <label class="full">Recruiter / contact<input name="recruiter" value="${esc(j.recruiter || "")}" placeholder="Name, email or LinkedIn"></label>
         <label class="full">Notes<textarea name="notes" placeholder="Rounds, feedback, next steps…">${esc(j.notes || "")}</textarea></label>
-        <div class="full" style="display:flex;gap:8px;justify-content:flex-end"><button class="btn primary" type="submit">Save</button></div>
+        <div class="full" style="display:flex;gap:8px;justify-content:flex-end">
+          ${["submitted", "interviewing"].includes(j.status) ? `<button class="btn" type="button" id="fup" title="Logs it and schedules the next follow-up">✓ I followed up</button>` : ""}
+          <button class="btn primary" type="submit">Save</button></div>
       </form></div>
+      <div class="sec"><h4>Referrals</h4>
+        <div class="links" style="margin-bottom:10px">${(j.search_links || []).map(l => `<a class="btn sm" href="${esc(l.url)}" target="_blank">🔎 ${esc(l.label)}</a>`).join("")}</div>
+        <div style="display:grid;gap:10px">${(j.referral_threads || []).map(refThread).join("") || `<div class="empty">No one asked yet for this job.</div>`}</div>
+        ${(j.known_contacts || []).length ? `<div class="links" style="margin-top:10px"><span class="jc-c">Known at ${esc(j.company)}:</span>${j.known_contacts.map(c => `<button class="btn sm" data-addcontact="${c.id}">+ ${esc(c.name)}</button>`).join("")}</div>` : ""}
+        <details class="rfd" style="margin-top:10px" ${(j.referral_threads || []).length ? "" : "open"}><summary>+ Add a person</summary>
+          <form class="form" id="addref" style="margin-top:8px">
+            <label>Name<input name="name" required placeholder="Full name"></label>
+            <label>Connection<select name="relation"><option value="college">AIT Pune alum</option><option value="druva">Ex-Druva</option><option value="other">Other / recruiter</option></select></label>
+            <label class="full">LinkedIn URL<input name="linkedin_url" placeholder="https://www.linkedin.com/in/…"></label>
+            <label>Their title<input name="title" placeholder="Senior SDE"></label>
+            <label>Detail<input name="relation_detail" placeholder="2019 batch / Druva 2020–23"></label>
+            <div class="full" style="display:flex;justify-content:flex-end"><button class="btn primary" type="submit">Add &amp; draft messages</button></div>
+          </form></details>
+      </div>
       ${Object.keys(bd).length ? `<div class="sec"><h4>Why it scored ${j.score}</h4><div class="bd">${Object.entries(maxes).map(([k, m]) =>
         `<div class="r"><span>${labels[k]}</span><div class="fbar"><i style="width:${(bd[k] || 0) / m * 100}%;background:${scoreColor((bd[k] || 0) / m * 100)}"></i></div><b>${bd[k] ?? 0}/${m}</b></div>`).join("")}</div>
         ${j.rationale ? `<p style="color:var(--ink-2);font-size:13px;margin:10px 0 0">${esc(j.rationale)}</p>` : ""}</div>` : ""}
@@ -354,6 +432,27 @@ async function openJob(id) {
     </div>`;
   $("#drawer").classList.add("on"); $("#scrim").classList.add("on"); $("#drawer").setAttribute("aria-hidden", "false");
   $("#close").onclick = closeDrawer;
+  const post = async (url, body, msg) => {
+    const res = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const out = await res.json().catch(() => ({}));
+    toast(res.ok ? msg : out.error || "Could not save");
+    if (res.ok) { await load(); openJob(id); }
+  };
+  $("#fup") && ($("#fup").onclick = () => post(`/api/job/${id}`, {action: "followed_up"}, "Follow-up logged"));
+  $("#addref").onsubmit = e => { e.preventDefault(); post(`/api/job/${id}/referrals`, Object.fromEntries(new FormData(e.target)), "Added · messages drafted"); };
+  document.querySelectorAll("[data-addcontact]").forEach(b => b.onclick = () => post(`/api/job/${id}/referrals`, {contact_id: b.dataset.addcontact}, "Added"));
+  document.querySelectorAll(".rf").forEach(el => {
+    const oid = el.dataset.oid;
+    el.querySelector('[data-f="status"]').onchange = e => post(`/api/outreach/${oid}`, {status: e.target.value}, "Updated");
+    el.querySelector('[data-f="next_follow_up"]').onchange = e => post(`/api/outreach/${oid}`, {next_follow_up: e.target.value}, "Follow-up date set");
+    el.querySelector('[data-act="nudged"]')?.addEventListener("click", () => post(`/api/outreach/${oid}`, {nudged: true}, "Nudge logged"));
+    el.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+      const text = el.querySelector(`[data-msg="${b.dataset.copy}"]`).innerText;
+      try { await navigator.clipboard.writeText(text); toast("Copied"); } catch { toast("Select the text and copy it"); }
+    });
+    el.querySelectorAll("[data-savemsg]").forEach(b => b.onclick = () =>
+      post(`/api/outreach/${oid}`, {[b.dataset.savemsg]: el.querySelector(`[data-msg="${b.dataset.savemsg}"]`).innerText}, "Message saved"));
+  });
   $("#edit").onsubmit = async e => {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.target));
@@ -370,7 +469,8 @@ document.addEventListener("click", e => {
   const id = e.target.closest("[data-id]")?.dataset.id;
   if (id && !e.target.closest("a")) return openJob(id);
   const col = e.target.closest("[data-col]")?.dataset.col;
-  if (col) { state.col = col; render(); return; }
+  if (col === "referrals") { state.view = "referrals"; store.set("kb.view", state.view); render(); return; }
+  if (col) { state.col = col; if (state.view === "referrals") state.view = "board"; render(); return; }
   const th = e.target.closest("th[data-k]");
   if (th) { const k = th.dataset.k; state.sort = [k, state.sort[0] === k ? -state.sort[1] : -1]; renderTable(); }
 });

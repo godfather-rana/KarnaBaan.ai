@@ -1,0 +1,80 @@
+# Referral outreach: who to ask, and the message templates.
+# Templates may use: {first} (contact's first name), {company}, {title}, {job_url}, {my_name},
+# {my_first}, {school}, {school_short}, {grad_year}, {employer}, {years}, {highlight}, {resume_url}, {employer_since}.
+# Every fact comes from config/profile.yml; nothing is invented.
+
+networks:
+  college:
+    label: AIT Pune alumni
+    school: Army Institute of Technology, Pune
+    school_short: AIT Pune
+    linkedin_school: army-institute-of-technology   # linkedin.com/school/<this>/people/
+  druva:
+    label: Ex-Druva
+    company: Druva
+    linkedin_company: druva
+
+# Optional one-line pitch for {highlight}. Leave empty to use the first highlight of your
+# current role in profile.yml. Keep it factual.
+pitch: ""
+
+# Days to wait before the one follow-up on an unanswered ask, and before giving up.
+follow_up_days: 5
+give_up_days: 12
+# Applications: days after submitting before the first follow-up, and between follow-ups.
+application_follow_up_days: 7
+
+# LinkedIn connection notes are capped (300 characters; free accounts get only a few
+# personalised notes a month). Keep `connect` short; send `ask` once connected.
+templates:
+  college:
+    connect: >-
+      Hi {first}, fellow {school_short} alum here ({grad_year} batch). I'm a backend engineer
+      ({years}+ yrs, Go and distributed systems) applying for {title} at {company}. Would love to
+      connect and ask about the team.
+    ask: |-
+      Hi {first}, thanks for connecting!
+
+      I'm applying for {title} at {company}: {job_url}
+
+      Quick background: {years}+ years as a backend engineer at {employer} ({school_short} {grad_year} grad). Recent work: {highlight}
+
+      If you think I'm a fit, would you be open to referring me? My resume tailored for this role: {resume_url}
+
+      Happy to send anything else that helps. Thank you!
+    follow_up: >-
+      Hi {first}, just a gentle nudge on my note about the {title} role at {company}. Totally fine
+      if the timing doesn't work. Thanks either way!
+  druva:
+    connect: >-
+      Hi {first}, I'm {my_first}, at Druva since {employer_since} (backup control plane). Saw you're
+      at {company} now; I'm applying for {title} there and would love to connect.
+    ask: |-
+      Hi {first}, thanks for connecting!
+
+      I'm applying for {title} at {company}: {job_url}
+
+      Recent work at Druva: {highlight}
+
+      Since you know the Druva engineering bar, would you be open to referring me if you think it's a fit? Tailored resume: {resume_url}
+
+      Thanks a lot!
+    follow_up: >-
+      Hi {first}, gentle nudge on the {title} role at {company}. No worries if it's not possible.
+      Thanks!
+  other:
+    connect: >-
+      Hi {first}, I'm a backend engineer ({years}+ yrs, Go and distributed systems) applying for
+      {title} at {company}. Would love to connect and learn about the team.
+    ask: |-
+      Hi {first}, thanks for connecting!
+
+      I'm applying for {title} at {company}: {job_url}
+
+      Background: {years}+ years as a backend engineer at {employer}. Recent work: {highlight}
+
+      Would you be open to referring me, or pointing me to the right person? Resume: {resume_url}
+
+      Thank you!
+    follow_up: >-
+      Hi {first}, gentle nudge on the {title} role at {company}. Thanks either way!
