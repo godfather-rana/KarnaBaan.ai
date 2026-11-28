@@ -1,0 +1,85 @@
+# Decisions captured before the first build. Non-secret.
+# Superseded on 28 Nov 2026 by config/search.yml (criteria), config/companies.yml (boards)
+# and config/profile.yml (facts). The ./kb CLI reads those, not this file.
+
+name: KarnaBaan.ai
+score_min: 75   # out of 100 (was 4.0 out of 5)
+
+# Interactive scoring and tailoring use the Claude model selected in Cursor.
+# A separate ANTHROPIC_API_KEY is only needed for a script that runs while Cursor is closed.
+model: cursor-claude
+
+roles:
+  - Senior Software Engineer
+  - Backend Engineer
+  - Distributed Systems Engineer
+
+stack:
+  - Go
+  - Kubernetes
+  - AWS
+
+location:
+  # India, onsite Dubai and Singapore, plus remote roles that allow working from India.
+  onsite_countries:
+    - India
+    - United Arab Emirates
+    - Singapore
+  onsite_locations:
+    - Bengaluru
+    - Bangalore
+    - Hyderabad
+    - Pune
+    - Mumbai
+    - Delhi
+    - Noida
+    - Gurugram
+    - Gurgaon
+    - Chennai
+    - Dubai
+    - Abu Dhabi
+    - Singapore
+  remote_from: India
+
+resume:
+  repo: https://github.com/godfather-rana/resume
+  # Repo layout: applications/backend/<company>-<role>-<date>/
+  pdf_dir: applications/backend
+  master_cv_pdf: https://github.com/godfather-rana/resume/blob/main/master/Ameet_Rana_SDE_Master.pdf
+  master_cv_tex: https://github.com/godfather-rana/resume/blob/main/master/Ameet_Rana_SDE_Master.tex
+
+tracker:
+  # The original "Rana Job Tracker" sheet cannot be edited by this Google connection.
+  # This sheet was created by the pipeline and holds the scan rows.
+  sheet_url: (removed)
+  sheet_id: (removed)
+  previous_sheet_id: (removed)
+  pipeline_owns:
+    - discovered
+    - below_cutoff
+    - no_jd
+    - qualified
+    - tailored
+    - applying
+    - submitted
+    - needs_human
+  grok_owns:
+    - interviewing
+    - rejected
+    - offer
+
+sources:
+  employer_boards:
+    - greenhouse
+    - lever
+    - ashby
+    - workable
+  portals:
+    - linkedin
+    - naukri
+    - indeed
+    - hirist
+    - glassdoor
+    - instahyre
+    - cutshort
+    - wellfound

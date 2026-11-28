@@ -1,0 +1,95 @@
+# Employer job boards polled directly through their public APIs.
+# Every slug below answered on 28 Nov 2026 with at least one India role.
+# Add a company: boards-api.greenhouse.io/v1/boards/<slug>/jobs,
+# api.lever.co/v0/postings/<slug>, api.ashbyhq.com/posting-api/job-board/<slug>.
+
+boards:
+  greenhouse:
+    - razorpaysoftwareprivatelimited
+    - groww
+    - databricks
+    - stripe
+    - rubrik
+    - mongodb
+    - gitlab
+    - datadog
+    - twilio
+    - okta
+    - zscaler
+    - coinbase
+    - elastic
+    - grafanalabs
+    - airbnb
+    - pinterest
+    - dropbox
+    - samsara
+    - yugabyte
+    - discord
+  lever:
+    - cred
+    - meesho
+    - zeta
+    - paytm
+    - mindtickle
+  ashby:
+    - airwallex
+
+# Your current employer. Its jobs are skipped.
+skip_companies:
+  - druva
+
+# IT services, consulting, outsourcing and staffing firms. Never shortlisted.
+services_companies:
+  - tcs
+  - tata consultancy
+  - infosys
+  - wipro
+  - hcl
+  - hcltech
+  - tech mahindra
+  - cognizant
+  - accenture
+  - capgemini
+  - lti
+  - ltimindtree
+  - mindtree
+  - mphasis
+  - hexaware
+  - persistent systems
+  - coforge
+  - birlasoft
+  - zensar
+  - cyient
+  - sonata software
+  - kpit
+  - l&t technology services
+  - ust global
+  - ust
+  - virtusa
+  - globallogic
+  - epam
+  - thoughtworks
+  - deloitte
+  - ey
+  - kpmg
+  - pwc
+  - ibm consulting
+  - nagarro
+  - publicis sapient
+  - quess
+  - teamlease
+  - randstad
+  - adecco
+  - xoriant
+  - ness digital
+  - happiest minds
+  - tavant
+  - impetus
+  - sasken
+  - mastek
+  - niit technologies
+  - ciklum
+  - toptal
+  - turing
+  - andela
+  - crossover

@@ -1,0 +1,18 @@
+# Tailored resumes are built from the master LaTeX in your resume repo and pushed back to it.
+repo_url: https://github.com/godfather-rana/resume.git
+local_clone: .resume-repo              # gitignored clone inside KarnaBaan.ai
+master_tex: master/Ameet_Rana_SDE_Master.tex
+# applications/<track>/<job id>-<company>-<title>/
+track_for_focus:
+  ai-infra: ai
+  default: backend
+latex_engine: .tools/tectonic         # installed by scripts/setup.sh (gitignored)
+github_web: https://github.com/godfather-rana/resume/tree/main
+# Bullets that always lead their role, in this order, and are never dropped to fit one page.
+pinned_first:
+  - On-Demand Meta Hydration (COGS Optimization)
+# Extra profile links added after GitHub on the header's third line.
+header_links:
+  Portfolio: https://ameet-rana.vercel.app/
+  LeetCode: https://leetcode.com/u/godfather_rana/
+  HackerRank: https://www.hackerrank.com/profile/Godfather_Rana

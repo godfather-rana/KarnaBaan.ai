@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KarnaBaan Tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23355f8c'/%3E%3Cpath d='M9 22 L16 9 L23 22' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f4f5f7;--panel:#ffffff;--panel-2:#f9fafb;--ink:#171a1f;--ink-2:#4a5260;--muted:#7b8494;
+  --line:#e3e6eb;--line-2:#eef0f3;--accent:#355f8c;--accent-soft:#e6eef7;
+  --good:#1f7a4d;--good-soft:#e3f3ea;--warn:#9a5b10;--warn-soft:#fbf0de;--bad:#a63a3a;--bad-soft:#f8e4e4;
+  --info:#5a4bb0;--info-soft:#ecebfa;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --radius:12px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111317;--panel:#191c21;--panel-2:#1e2228;--ink:#eceef2;--ink-2:#b9c0cc;--muted:#8891a0;
+  --line:#2a2f37;--line-2:#23272e;--accent:#8ab4e8;--accent-soft:#1f2b3a;
+  --good:#6fcf9c;--good-soft:#17291f;--warn:#e9b05f;--warn-soft:#2d2415;--bad:#ef8f8f;--bad-soft:#321b1b;
+  --info:#b3a8f5;--info-soft:#25213e;--shadow:0 1px 2px rgba(0,0,0,.4);
+}}
+:root[data-theme="dark"]{
+  --bg:#111317;--panel:#191c21;--panel-2:#1e2228;--ink:#eceef2;--ink-2:#b9c0cc;--muted:#8891a0;
+  --line:#2a2f37;--line-2:#23272e;--accent:#8ab4e8;--accent-soft:#1f2b3a;
+  --good:#6fcf9c;--good-soft:#17291f;--warn:#e9b05f;--warn-soft:#2d2415;--bad:#ef8f8f;--bad-soft:#321b1b;
+  --info:#b3a8f5;--info-soft:#25213e;--shadow:0 1px 2px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1440px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.search{flex:1;min-width:220px;max-width:460px;position:relative}
+.search input{width:100%;padding:8px 12px 8px 34px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.tools{display:flex;gap:8px;margin-left:auto;align-items:center}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;padding:7px 12px;cursor:pointer;color:var(--ink-2)}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{max-width:1440px;margin:0 auto;padding:20px 24px 60px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);cursor:pointer;transition:border-color .15s}
+.kpi:hover{border-color:var(--accent)}
+.kpi .n{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.kpi .l{color:var(--muted);font-size:12.5px}
+.kpi.alert .n{color:var(--bad)}
+.row{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card h3{margin:0;font-size:13px;color:var(--ink-2);font-weight:600;padding:14px 16px 0}
+.funnel{padding:12px 16px 16px;display:grid;gap:8px}
+.fstep{display:grid;grid-template-columns:120px 1fr 40px;gap:10px;align-items:center;font-size:13px}
+.fbar{height:10px;border-radius:99px;background:var(--line-2);overflow:hidden}
+.fbar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.fstep b{text-align:right;font-variant-numeric:tabular-nums}
+.due{padding:8px 16px 14px;display:grid;gap:6px;max-height:190px;overflow:auto}
+.due .item{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;background:var(--panel-2);cursor:pointer}
+.due .item:hover{background:var(--accent-soft)}
+.empty{color:var(--muted);padding:6px 0;font-size:13px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0 12px}
+.bar h2{font-size:17px;margin:0 12px 0 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:4px 11px;font-size:12.5px;cursor:pointer;color:var(--ink-2)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .c{opacity:.6;margin-left:4px}
+.minscore{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;margin-left:auto}
+.board{display:grid;grid-template-columns:repeat(6,minmax(220px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--panel-2);border:1px solid var(--line-2);border-radius:var(--radius);padding:10px;min-height:120px}
+.col-h{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 10px;font-weight:600;font-size:13px}
+.col-h span{color:var(--muted);font-weight:500}
+.dot{width:8px;height:8px;border-radius:99px;display:inline-block;margin-right:6px}
+.jc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:8px;cursor:pointer;box-shadow:var(--shadow);transition:transform .1s,border-color .1s}
+.jc:hover{border-color:var(--accent);transform:translateY(-1px)}
+.jc-top{display:flex;gap:10px;align-items:flex-start}
+.av{width:32px;height:32px;border-radius:8px;flex:none;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff}
+.jc-t{font-weight:600;font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.jc-c{color:var(--muted);font-size:12px;margin-top:2px}
+.jc-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;align-items:center}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--line-2);color:var(--ink-2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tag.good{background:var(--good-soft);color:var(--good)}.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.bad{background:var(--bad-soft);color:var(--bad)}.tag.info{background:var(--info-soft);color:var(--info)}
+.tag.acc{background:var(--accent-soft);color:var(--accent)}
+.ring{--p:0;width:38px;height:38px;border-radius:50%;flex:none;margin-left:auto;display:grid;place-items:center;
+  background:conic-gradient(var(--rc) calc(var(--p)*1%),var(--line-2) 0);font-size:11.5px;font-weight:700}
+.ring::before{content:"";position:absolute}
+.ring span{width:30px;height:30px;border-radius:50%;background:var(--panel);display:grid;place-items:center}
+.files{display:flex;gap:4px;margin-left:auto}
+.files a{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:var(--ink-2);background:var(--line-2)}
+.files a:hover{background:var(--accent-soft);color:var(--accent);text-decoration:none}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel)}
+th:hover{color:var(--ink)}
+tbody tr{cursor:pointer}tbody tr:hover td{background:var(--panel-2)}
+.tbl{overflow:auto;max-height:70vh}
+.st{font-size:11.5px;padding:3px 9px;border-radius:99px;white-space:nowrap;font-weight:600}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(10,12,16,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(620px,100%);background:var(--panel);z-index:31;
+  transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column;border-left:1px solid var(--line)}
+.drawer.on{transform:none}
+.dh{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:flex-start}
+.dh h2{margin:0;font-size:18px;line-height:1.3}
+.dh .sub{color:var(--muted);font-size:13px;margin-top:3px}
+.x{margin-left:auto;border:0;background:var(--line-2);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:18px;flex:none}
+.db{padding:18px 22px;overflow:auto;flex:1;display:grid;gap:18px;align-content:start}
+.sec h4{margin:0 0 8px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.dl a{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--panel-2);font-size:13px}
+.dl a:hover{border-color:var(--accent);text-decoration:none}
+.dl a.big{background:var(--accent);color:var(--panel);border-color:var(--accent);font-weight:600}
+.bd{display:grid;gap:7px}
+.bd .r{display:grid;grid-template-columns:170px 1fr 44px;gap:10px;align-items:center;font-size:12.5px}
+.bd .r b{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.skills{display:flex;flex-wrap:wrap;gap:6px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.form .full{grid-column:1/-1}
+.form input,.form select,.form textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel-2)}
+.form textarea{min-height:70px;resize:vertical}
+.tl{display:grid;gap:0;border-left:2px solid var(--line);margin-left:6px}
+.tl .ev{position:relative;padding:0 0 12px 16px;font-size:12.5px}
+.tl .ev::before{content:"";position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:99px;background:var(--panel);border:2px solid var(--accent)}
+.tl .ev time{color:var(--muted);font-size:11.5px;display:block}
+.jd{white-space:pre-wrap;font-size:12.5px;color:var(--ink-2);max-height:320px;overflow:auto;background:var(--panel-2);padding:12px;border-radius:10px;border:1px solid var(--line-2)}
+.note{background:var(--warn-soft);color:var(--warn);padding:10px 12px;border-radius:10px;font-size:12.5px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;z-index:40}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.row{grid-template-columns:1fr}}
+@media (max-width:640px){.top-in,main{padding-left:16px;padding-right:16px}.kpis{grid-template-columns:repeat(2,1fr)}
+  .form{grid-template-columns:1fr}.bd .r{grid-template-columns:120px 1fr 36px}.fstep{grid-template-columns:96px 1fr 32px}
+  .minscore{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand"><div class="logo"><svg width="16" height="16" viewBox="0 0 32 32"><path d="M8 24 L16 8 L24 24" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div>KarnaBaan<small id="updated">Applications tracker</small></div></div>
+  <label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" placeholder="Search company, role, skill…  ( / )" autocomplete="off"></label>
+  <div class="tools">
+    <div class="seg" id="view"><button data-v="board" class="on">Board</button><button data-v="table">Table</button></div>
+    <div class="seg" id="scope"><button data-s="pipeline" class="on">Pipeline</button><button data-s="all">All scored</button></div>
+    <button class="btn" id="theme" title="Toggle theme">◐</button>
+    <button class="btn" id="refresh" title="Refresh">↻</button>
+  </div>
+</div></header>
+
+<main>
+  <section class="kpis" id="kpis"></section>
+  <section class="row">
+    <div class="card"><h3>Funnel</h3><div class="funnel" id="funnel"></div></div>
+    <div class="card"><h3>Follow-ups &amp; action needed</h3><div class="due" id="due"></div></div>
+  </section>
+  <div class="bar">
+    <h2 id="listTitle">Pipeline</h2>
+    <div class="chips" id="chips"></div>
+    <label class="minscore">Min score <input type="range" id="min" min="0" max="100" step="5" value="0"><b id="minv">0</b></label>
+  </div>
+  <section id="list"></section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {get(k, d) { try { return localStorage.getItem(k) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} }};
+
+const COLS = [
+  {key: "todo", label: "To prepare", st: ["shortlisted"], color: "var(--muted)"},
+  {key: "prepared", label: "Prepared", st: ["prepared"], color: "var(--info)"},
+  {key: "waiting", label: "Waiting for you", st: ["awaiting_approval", "approved"], color: "var(--warn)"},
+  {key: "applied", label: "Applied", st: ["submitted"], color: "var(--accent)"},
+  {key: "interview", label: "Interviews & offers", st: ["interviewing", "offer"], color: "var(--good)"},
+  {key: "closed", label: "Closed", st: ["rejected", "skipped"], color: "var(--bad)"},
+];
+const STATUS_STYLE = {
+  shortlisted: ["Shortlisted", "", ""], prepared: ["Prepared", "var(--info-soft)", "var(--info)"],
+  awaiting_approval: ["Waiting for you", "var(--warn-soft)", "var(--warn)"], approved: ["Approved", "var(--warn-soft)", "var(--warn)"],
+  submitted: ["Applied", "var(--accent-soft)", "var(--accent)"], interviewing: ["Interviewing", "var(--good-soft)", "var(--good)"],
+  offer: ["Offer", "var(--good-soft)", "var(--good)"], rejected: ["Rejected", "var(--bad-soft)", "var(--bad)"],
+  skipped: ["Skipped", "var(--line-2)", "var(--muted)"], scored_low: ["Below cutoff", "var(--line-2)", "var(--muted)"],
+  already_applied: ["Already applied", "var(--line-2)", "var(--muted)"], filtered_out: ["Filtered", "var(--line-2)", "var(--muted)"],
+  duplicate: ["Duplicate", "var(--line-2)", "var(--muted)"], qualified: ["To score", "var(--line-2)", "var(--muted)"],
+};
+const HUES = [210, 160, 30, 280, 340, 190, 100, 0, 250, 50];
+const avatarColor = name => `hsl(${HUES[[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % HUES.length]} 45% 45%)`;
+const statusPill = s => { const [l, bg, fg] = STATUS_STYLE[s] || [s, "var(--line-2)", "var(--ink-2)"]; return `<span class="st" style="background:${bg || "var(--line-2)"};color:${fg || "var(--ink-2)"}">${esc(l)}</span>`; };
+const scoreColor = n => n >= 85 ? "var(--good)" : n >= 75 ? "var(--accent)" : n >= 60 ? "var(--warn)" : "var(--bad)";
+const fmtDate = d => d ? new Date(d.length <= 10 ? d + "T00:00:00" : d).toLocaleDateString(undefined, {day: "numeric", month: "short"}) : "";
+const daysFrom = (d, today) => Math.round((new Date(d + "T00:00:00") - new Date(today + "T00:00:00")) / 86400000);
+
+let DATA = null, state = {view: store.get("kb.view", "board"), scope: "pipeline", q: "", col: "all", min: 0, sort: ["score", -1]};
+
+async function load() {
+  const r = await fetch(`/api/jobs?scope=${state.scope}`);
+  DATA = await r.json();
+  $("#updated").textContent = `Updated ${new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})} · cutoff ${DATA.cutoff}/100`;
+  render();
+}
+
+function filtered() {
+  const q = state.q.toLowerCase();
+  return DATA.jobs.filter(j => {
+    if (state.min && (j.score ?? 0) < state.min) return false;
+    if (state.col !== "all") { const c = COLS.find(c => c.key === state.col); if (c && !c.st.includes(j.status)) return false; }
+    if (!q) return true;
+    return [j.company, j.title, j.location, j.source, ...(j.matched_skills || []), ...(j.missing_skills || [])].join(" ").toLowerCase().includes(q);
+  });
+}
+
+function render() {
+  const c = DATA.counts, jobs = DATA.jobs, today = DATA.today;
+  const n = s => s.reduce((a, k) => a + (c[k] || 0), 0);
+  const dueJobs = jobs.filter(j => j.follow_up_date && j.status === "submitted" && j.follow_up_date <= today);
+  $("#kpis").innerHTML = [
+    ["Relevant found today", DATA.relevant_today, "all"],
+    ["In pipeline", n(["shortlisted", "prepared", "awaiting_approval", "approved"]), "todo"],
+    ["Waiting for you", n(["awaiting_approval", "approved"]), "waiting"],
+    ["Applied", n(["submitted"]), "applied"],
+    ["Interviews & offers", n(["interviewing", "offer"]), "interview"],
+    ["Follow-ups due", dueJobs.length, "applied", dueJobs.length ? "alert" : ""],
+  ].map(([l, v, col, cls]) => `<div class="kpi ${cls || ""}" data-col="${col}"><div class="n">${v}</div><div class="l">${l}</div></div>`).join("");
+
+  const steps = [
+    ["Scored", n(["scored_low", "shortlisted", "prepared", "awaiting_approval", "approved", "submitted", "interviewing", "offer", "rejected", "skipped"])],
+    ["Shortlisted ≥ " + DATA.cutoff, n(["shortlisted", "prepared", "awaiting_approval", "approved", "submitted", "interviewing", "offer", "rejected", "skipped"])],
+    ["Prepared", n(["prepared", "awaiting_approval", "approved", "submitted", "interviewing", "offer", "rejected"])],
+    ["Applied", n(["submitted", "interviewing", "offer", "rejected"])],
+    ["Interviewing", n(["interviewing", "offer"])],
+    ["Offer", n(["offer"])],
+  ];
+  const max = Math.max(1, steps[0][1]);
+  $("#funnel").innerHTML = steps.map(([l, v]) => `<div class="fstep"><span>${l}</span><div class="fbar"><i style="width:${Math.max(v ? 3 : 0, v / max * 100)}%"></i></div><b>${v}</b></div>`).join("");
+
+  const action = [
+    ...dueJobs.map(j => ({j, tag: `<span class="tag bad">follow up · ${fmtDate(j.follow_up_date)}</span>`})),
+    ...jobs.filter(j => ["awaiting_approval", "approved"].includes(j.status)).map(j => ({j, tag: `<span class="tag warn">approve &amp; submit</span>`})),
+    ...jobs.filter(j => j.follow_up_date && j.status === "submitted" && j.follow_up_date > today)
+      .sort((a, b) => a.follow_up_date.localeCompare(b.follow_up_date)).slice(0, 5)
+      .map(j => ({j, tag: `<span class="tag">follow up in ${daysFrom(j.follow_up_date, today)}d</span>`})),
+  ];
+  $("#due").innerHTML = action.length ? action.map(({j, tag}) =>
+    `<div class="item" data-id="${j.id}"><span><b>${esc(j.company)}</b> · ${esc(j.title).slice(0, 48)}</span>${tag}</div>`).join("")
+    : `<div class="empty">Nothing due. New follow-ups appear 7 days after you apply.</div>`;
+
+  $("#chips").innerHTML = [{key: "all", label: "All"}, ...COLS].map(col => {
+    const cnt = col.key === "all" ? jobs.length : jobs.filter(j => col.st.includes(j.status)).length;
+    return `<button class="chip ${state.col === col.key ? "on" : ""}" data-col="${col.key}">${col.label}<span class="c">${cnt}</span></button>`;
+  }).join("");
+  $("#listTitle").textContent = state.scope === "all" ? "All scored jobs" : "Pipeline";
+  document.querySelectorAll("#view button").forEach(b => b.classList.toggle("on", b.dataset.v === state.view));
+  state.view === "board" && state.scope === "pipeline" ? renderBoard() : renderTable();
+}
+
+function fileIcons(j) {
+  const f = j.files || {}, out = [];
+  if (f.resume) out.push(`<a href="${f.resume}" title="Download resume" onclick="event.stopPropagation()">📄</a>`);
+  if (f.cover_pdf) out.push(`<a href="${f.cover_pdf}" title="Download cover letter" onclick="event.stopPropagation()">✉️</a>`);
+  if (f.github) out.push(`<a href="${esc(f.github)}" target="_blank" title="Open in GitHub" onclick="event.stopPropagation()">↗</a>`);
+  return out.length ? `<span class="files">${out.join("")}</span>` : "";
+}
+
+function card(j) {
+  const s = j.score ?? 0, today = DATA.today;
+  const due = j.follow_up_date && j.status === "submitted" ? daysFrom(j.follow_up_date, today) : null;
+  return `<article class="jc" data-id="${j.id}">
+    <div class="jc-top"><div class="av" style="background:${avatarColor(j.company)}">${esc((j.company || "?")[0].toUpperCase())}</div>
+      <div style="min-width:0"><div class="jc-t">${esc(j.title)}</div><div class="jc-c">${esc(j.company)} · ${esc((j.location || "").split(/[;(]/)[0])}</div></div>
+      <div class="ring" style="--p:${s};--rc:${scoreColor(s)}"><span>${j.score ?? "–"}</span></div></div>
+    <div class="jc-meta">
+      ${j.experience ? `<span class="tag" title="${esc(j.experience)}">${esc(j.experience.length > 18 ? j.experience.slice(0, 16) + "…" : j.experience)}</span>` : ""}
+      ${due !== null ? `<span class="tag ${due <= 0 ? "bad" : ""}">${due <= 0 ? "follow up now" : "follow up " + fmtDate(j.follow_up_date)}</span>` : ""}
+      ${j.source ? `<span class="tag acc">${esc(j.source.replace("career-ops:", ""))}</span>` : ""}
+      ${fileIcons(j)}
+    </div></article>`;
+}
+
+function renderBoard() {
+  const list = filtered();
+  const cols = state.col === "all" ? COLS : COLS.filter(c => c.key === state.col);
+  const widths = cols.map(col => list.some(j => col.st.includes(j.status)) ? "minmax(250px,1.4fr)" : "minmax(150px,.6fr)").join(" ");
+  $("#list").innerHTML = `<div class="board" style="grid-template-columns:${widths}">${cols.map(col => {
+    const items = list.filter(j => col.st.includes(j.status));
+    return `<div class="col"><div class="col-h"><div><i class="dot" style="background:${col.color}"></i>${col.label}</div><span>${items.length}</span></div>
+      ${items.map(card).join("") || `<div class="empty" style="padding:8px 4px">—</div>`}</div>`;
+  }).join("")}</div>`;
+}
+
+function renderTable() {
+  const [key, dir] = state.sort;
+  const list = filtered().sort((a, b) => {
+    const x = a[key] ?? "", y = b[key] ?? "";
+    return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y))) * dir;
+  });
+  const th = (k, l) => `<th data-k="${k}">${l}${key === k ? (dir > 0 ? " ↑" : " ↓") : ""}</th>`;
+  $("#list").innerHTML = `<div class="card tbl"><table><thead><tr>${th("company", "Company")}${th("title", "Role")}${th("score", "Score")}${th("status", "Status")}${th("experience", "Experience")}${th("first_seen", "Found")}${th("follow_up_date", "Follow-up")}<th>Files</th></tr></thead><tbody>
+    ${list.map(j => `<tr data-id="${j.id}"><td><b>${esc(j.company)}</b><div class="jc-c">${esc((j.location || "").slice(0, 40))}</div></td>
+      <td>${esc(j.title)}</td><td><b style="color:${scoreColor(j.score ?? 0)}">${j.score ?? "–"}</b></td><td>${statusPill(j.status)}</td>
+      <td>${esc(j.experience || "")}</td><td>${fmtDate(j.first_seen)}</td><td>${fmtDate(j.follow_up_date)}</td><td>${fileIcons(j)}</td></tr>`).join("")
+      || `<tr><td colspan="8" class="empty">No jobs match.</td></tr>`}
+  </tbody></table></div>`;
+}
+
+async function openJob(id) {
+  const r = await fetch(`/api/job/${id}`); if (!r.ok) return;
+  const j = await r.json();
+  const f = j.files || {}, bd = j.breakdown || {};
+  const maxes = {skills: 40, experience_and_seniority: 25, role_and_responsibilities: 20, location_and_logistics: 10, company_fit: 5};
+  const labels = {skills: "Skills", experience_and_seniority: "Experience & seniority", role_and_responsibilities: "Role fit", location_and_logistics: "Location", company_fit: "Company"};
+  const statuses = [...new Set([j.status, ...DATA.user_statuses])];
+  $("#drawer").innerHTML = `
+    <div class="dh"><div class="av" style="background:${avatarColor(j.company)};width:44px;height:44px;font-size:17px">${esc((j.company || "?")[0].toUpperCase())}</div>
+      <div style="min-width:0"><h2>${esc(j.title)}</h2><div class="sub">${esc(j.company)} · ${esc(j.location || "")}</div>
+        <div class="jc-meta">${statusPill(j.status)}<span class="tag" style="font-weight:700;color:${scoreColor(j.score ?? 0)}">${j.score ?? "–"}/100</span>
+          ${j.experience ? `<span class="tag">${esc(j.experience)}</span>` : ""}<a class="tag acc" href="${esc(j.url)}" target="_blank">Job posting ↗</a></div></div>
+      <button class="x" id="close" aria-label="Close">×</button></div>
+    <div class="db">
+      ${Object.keys(f).length ? `<div class="sec"><h4>Interview kit</h4><div class="dl">
+        ${f.resume ? `<a class="big" href="${f.resume}">⬇ Resume PDF</a>` : ""}
+        ${f.cover_pdf ? `<a href="${f.cover_pdf}">⬇ Cover letter PDF</a>` : ""}
+        ${f.resume ? `<a href="${f.resume}?view=1" target="_blank">👁 View resume</a>` : ""}
+        ${f.answers ? `<a href="${f.answers}" target="_blank">🧾 Form answers</a>` : ""}
+        ${f.tex ? `<a href="${f.tex}">∑ Resume .tex</a>` : ""}
+        ${f.github ? `<a href="${esc(f.github)}" target="_blank">↗ GitHub folder</a>` : ""}
+      </div></div>` : `<div class="note">Not prepared yet. Run <code>./kb prepare ${j.id}</code>, <code>./kb tailor ${j.id}</code> and <code>./kb publish ${j.id}</code>.</div>`}
+      <div class="sec"><h4>Track</h4><form class="form" id="edit">
+        <label>Status<select name="status">${statuses.map(s => `<option value="${s}" ${s === j.status ? "selected" : ""}>${(STATUS_STYLE[s] || [s])[0]}</option>`).join("")}</select></label>
+        <label>Follow-up date<input type="date" name="follow_up_date" value="${esc(j.follow_up_date || "")}"></label>
+        <label class="full">Recruiter / contact<input name="recruiter" value="${esc(j.recruiter || "")}" placeholder="Name, email or LinkedIn"></label>
+        <label class="full">Notes<textarea name="notes" placeholder="Rounds, feedback, next steps…">${esc(j.notes || "")}</textarea></label>
+        <div class="full" style="display:flex;gap:8px;justify-content:flex-end"><button class="btn primary" type="submit">Save</button></div>
+      </form></div>
+      ${Object.keys(bd).length ? `<div class="sec"><h4>Why it scored ${j.score}</h4><div class="bd">${Object.entries(maxes).map(([k, m]) =>
+        `<div class="r"><span>${labels[k]}</span><div class="fbar"><i style="width:${(bd[k] || 0) / m * 100}%;background:${scoreColor((bd[k] || 0) / m * 100)}"></i></div><b>${bd[k] ?? 0}/${m}</b></div>`).join("")}</div>
+        ${j.rationale ? `<p style="color:var(--ink-2);font-size:13px;margin:10px 0 0">${esc(j.rationale)}</p>` : ""}</div>` : ""}
+      ${(j.matched_skills || []).length || (j.missing_skills || []).length ? `<div class="sec"><h4>Skills</h4><div class="skills">
+        ${(j.matched_skills || []).map(s => `<span class="tag good">✓ ${esc(s)}</span>`).join("")}
+        ${(j.missing_skills || []).map(s => `<span class="tag warn">△ ${esc(s)}</span>`).join("")}</div></div>` : ""}
+      ${(j.gaps_to_address || []).length ? `<div class="sec"><h4>Prepare for these questions</h4><ul style="margin:0;padding-left:18px;color:var(--ink-2);font-size:13px">${j.gaps_to_address.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""}
+      ${(j.red_flags || []).length ? `<div class="sec"><h4>Red flags</h4><div class="skills">${j.red_flags.map(s => `<span class="tag bad">${esc(s)}</span>`).join("")}</div></div>` : ""}
+      <div class="sec"><h4>Timeline</h4><div class="tl">${(j.events || []).slice().reverse().map(e =>
+        `<div class="ev"><time>${new Date(e.at).toLocaleString([], {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}</time>${esc(e.action.replace("status:", "→ ").replace("_", " "))}${e.detail && typeof e.detail === "string" ? ` <span style="color:var(--muted)">· ${esc(e.detail).slice(0, 120)}</span>` : ""}</div>`).join("")}</div></div>
+      ${j.description ? `<div class="sec"><h4>Job description</h4><div class="jd">${esc(j.description)}</div></div>` : ""}
+    </div>`;
+  $("#drawer").classList.add("on"); $("#scrim").classList.add("on"); $("#drawer").setAttribute("aria-hidden", "false");
+  $("#close").onclick = closeDrawer;
+  $("#edit").onsubmit = async e => {
+    e.preventDefault();
+    const body = Object.fromEntries(new FormData(e.target));
+    const res = await fetch(`/api/job/${id}`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const out = await res.json();
+    toast(res.ok ? "Saved" : out.error || "Could not save");
+    if (res.ok) { await load(); openJob(id); }
+  };
+}
+function closeDrawer() { $("#drawer").classList.remove("on"); $("#scrim").classList.remove("on"); $("#drawer").setAttribute("aria-hidden", "true"); }
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1800); }
+
+document.addEventListener("click", e => {
+  const id = e.target.closest("[data-id]")?.dataset.id;
+  if (id && !e.target.closest("a")) return openJob(id);
+  const col = e.target.closest("[data-col]")?.dataset.col;
+  if (col) { state.col = col; render(); return; }
+  const th = e.target.closest("th[data-k]");
+  if (th) { const k = th.dataset.k; state.sort = [k, state.sort[0] === k ? -state.sort[1] : -1]; renderTable(); }
+});
+$("#scrim").onclick = closeDrawer;
+$("#q").oninput = e => { state.q = e.target.value; render(); };
+$("#min").oninput = e => { state.min = +e.target.value; $("#minv").textContent = e.target.value; render(); };
+document.querySelectorAll("#view button").forEach(b => b.onclick = () => { state.view = b.dataset.v; store.set("kb.view", state.view); render(); });
+document.querySelectorAll("#scope button").forEach(b => b.onclick = () => {
+  state.scope = b.dataset.s; document.querySelectorAll("#scope button").forEach(x => x.classList.toggle("on", x === b));
+  if (state.scope === "all") state.view = "table"; load();
+});
+$("#refresh").onclick = load;
+$("#theme").onclick = () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const next = cur === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = next; store.set("kb.theme", next);
+};
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeDrawer();
+  if (e.key === "/" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") { e.preventDefault(); $("#q").focus(); }
+});
+const savedTheme = store.get("kb.theme", ""); if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+load();
+setInterval(() => { if (!$("#drawer").classList.contains("on")) load(); }, 60000);
+</script>
+</body>
+</html>

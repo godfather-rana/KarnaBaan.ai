@@ -1,12 +1,26 @@
+# Secrets
 .env
 .env.*
 !.env.example
-node_modules/
+config/secrets.yml
+
+# Personal data: never committed
+config/profile.yml
+resume/
+applications/
+reports/
+data/
+*.db
+.resume-repo/
+
+# Tooling
 .venv/
+.tools/
 __pycache__/
 *.pyc
-.tools/
-data/
-*.pdf
-config/secrets.yml
+node_modules/
+.pytest_cache/
 .DS_Store
+
+# Build output (tailored PDFs live in applications/ and your resume repo)
+*.pdf

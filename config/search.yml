@@ -1,0 +1,72 @@
+# Job search criteria. Non-secret.
+
+min_match_score: 75          # out of 100; only these are shortlisted
+max_posting_age_days: 21     # prioritise recent postings
+
+target_titles:
+  - Senior Software Engineer
+  - SDE-II
+  - SDE II
+  - SDE 2
+  - SDE-III
+  - SDE III
+  - SDE 3
+  - Software Development Engineer II
+  - Software Development Engineer III
+  - Software Engineer II
+  - Software Engineer III
+  - Backend Engineer
+  - Senior Backend Engineer
+  - Backend Developer
+  - Distributed Systems Engineer
+  - Platform Engineer
+  - Infrastructure Engineer
+
+# Any title containing one of these is dropped before scoring.
+exclude_title_words:
+  - intern
+  - junior
+  - associate
+  - principal
+  - staff
+  - sr staff
+  - director
+  - manager
+  - head of
+  - architect
+  - frontend
+  - front-end
+  - ios
+  - android
+  - mobile
+  - qa
+  - sdet
+  - test
+  - data scientist
+  - data analyst
+  - sales
+  - marketing
+  - recruiter
+  - designer
+  - support engineer
+  - solutions engineer
+  - customer
+
+skills:
+  primary: [Golang, C++, Distributed Systems, Microservices, AWS, Docker]
+  secondary: [LLM, RAG, Vector Databases, AI Infrastructure]
+
+experience:
+  candidate_years: 5.3
+  # A job whose stated minimum exceeds this is excluded.
+  max_required_min_years: 7
+  # A job whose stated maximum is below this is excluded (too junior).
+  min_required_max_years: 4
+
+locations:
+  cities: [Pune, Bengaluru, Bangalore, Hyderabad]
+  # Remote counts only when it is open to India.
+  remote_markers: [remote]
+  remote_india_markers: [india, apac, asia, anywhere, worldwide, global]
+  # A remote role naming only these regions is excluded.
+  remote_blocked_markers: [usa, us only, united states, canada, europe, emea, uk, latam, brazil, mexico, australia, japan]

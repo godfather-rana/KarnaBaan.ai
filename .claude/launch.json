@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "karnabaan-dashboard", "runtimeExecutable": "./kb", "runtimeArgs": ["dashboard"], "port": 8765 }
+  ]
+}

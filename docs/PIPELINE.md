@@ -1,34 +1,19 @@
-# Pipeline
+# Pipeline statuses
 
-Not implemented yet. This is the contract the runner will follow.
+See [HLD.md](HLD.md) for the state diagram and the apply sequence.
 
-```mermaid
-flowchart TD
-  scanBoards[career-ops boards]
-  scanPortals[portal search]
-  merge[dedupe]
-  score[Claude score]
-  gate{score at least 4}
-  fetchJd[save full JD]
-  tailor[ATS PDF]
-  github[push to resume repo]
-  route{form type}
-  ats[Greenhouse Lever Ashby Workable]
-  portal[Easy Apply]
-  human[needs_human]
-  sheet[Google Sheet]
-  grok[Grok updates later status]
-  scanBoards --> merge
-  scanPortals --> merge
-  merge --> score --> gate
-  gate -->|no| sheet
-  gate -->|yes| fetchJd --> tailor --> github --> route
-  route -->|employer ATS| ats --> sheet
-  route -->|LinkedIn Naukri Indeed| portal --> sheet
-  route -->|captcha account or unknown| human --> sheet
-  grok --> sheet
-```
+| Status | Set by | Meaning |
+|---|---|---|
+| discovered | `kb discover`, `kb add` | found, not yet filtered |
+| qualified | `kb filter` | passed the hard rules, waiting for a score |
+| filtered_out / duplicate / already_applied | `kb filter` | excluded, with the reason stored |
+| scored_low / shortlisted | `kb score` | below / at or above the cutoff (75) |
+| prepared | `kb prepare` | answers and cover letter written; then `tailor` and `publish` |
+| awaiting_approval | `/apply` | form filled, stopped before Submit |
+| approved | `kb approve` | you said yes in chat |
+| submitted | `kb status <id> submitted` or the dashboard | confirmation seen; follow-up set 7 days out |
+| interviewing / offer / rejected / skipped | you (dashboard or CLI) | later outcomes |
 
-Employer-board search comes from career-ops in the parent folder. Portal search and Easy Apply come from job-apply-mcp. This repo does not vendor those codebases.
-
-A row is `submitted` only after the confirmation page is read. The same job URL is never applied twice. A status Grok set to interviewing, rejected, or offer is never overwritten.
+A job becomes `submitted` only after `approved`, unless you pass `--external` (you submitted it
+yourself). The same URL, or the same company and a similar title from another portal, is never
+applied to twice.

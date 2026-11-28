@@ -1,36 +1,46 @@
 # Setup
 
-Captured on 18 Nov 2026 from the machine this project was created on.
+## Requirements
 
-## Runtimes
+- macOS or Linux, Python 3.11+, git, curl
+- Claude API access: `ANTHROPIC_API_KEY` in `.env`, or `ant auth login`
+- For portal search and form filling: Claude Code with the Claude in Chrome extension,
+  signed in to the same account, and Chrome logged in to the portals you use
+- Optional: Node.js 18+ and a career-ops checkout for the wide ATS scan (`scripts/scan.sh`)
 
-System `node` is still v18.17.1 and system `python3` is still 3.9.6. The versions this project needs are installed beside them:
+## Install
 
-| Tool | Location | Version |
-|---|---|---|
-| Node.js | `~/.local/bin/node` | v22.23.5 |
-| Python | `uv python find 3.11` | 3.11.14 |
-| uv | `~/.local/bin/uv` | used only to install Python |
-| origin | `~/.local/bin/origin` | Cursor-hosted git |
+```bash
+scripts/setup.sh
+```
 
-`~/.local/bin` was not on `PATH`. A line was added to `~/.zshrc` so new terminals find these first. Open a new terminal, then `node --version` should print v22.23.5.
+This creates `.venv`, installs `requirements.txt`, downloads tectonic into `.tools/`, and copies
+`config/profile.example.yml` to `config/profile.yml` and `.env.example` to `.env`.
 
-Git is 2.39.3. The GitHub CLI is not installed. Homebrew and nvm are not installed and are not required.
+## Configure
 
-## Still needed from you
+| File | What to set |
+|---|---|
+| `config/profile.yml` | Your facts. Leave unknowns as `NEEDS_USER_INPUT`; the agent will ask. `./kb check` lists them. |
+| `config/resume.yml` | `repo_url`, `master_tex`, `pinned_first` bullets, `header_links` |
+| `config/search.yml` | Target titles, excluded words, skills, experience band, locations, cutoff |
+| `config/companies.yml` | ATS boards to poll; services firms to exclude |
 
-These could not be finished while you were away:
+Clone your resume repo into `.resume-repo/` (gitignored) so `tailor` and `publish` can use it:
 
-1. **Claude API key.** Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. `.env` is not committed.
-2. **GitHub login** for [godfather-rana/resume](https://github.com/godfather-rana/resume). The repo is not readable from this machine yet (GitHub rejected unauthenticated access). After login, confirm whether tailored PDFs belong in `tailored/` or in a folder that already exists.
-3. **Master CV file** inside that resume repo. The repo URL is recorded. The exact filename is not, because the repo could not be listed.
-4. **Google Sheet access** for the pipeline and for Grok. The sheet already exists. Writing rows and colors needs the Sheets connection signed in, and Grok's Google account needs edit access.
-5. **Portal logins**, later, one time in the browser, before the first Easy Apply run. Not required to create this repo.
+```bash
+git clone https://github.com/<you>/resume.git .resume-repo
+./kb import-resume-repo .resume-repo   # treat earlier tailored applications as already applied
+```
 
-## Location rule
+Optional history import (CSV with `company,title,url,applied_on,source`):
 
-You selected India, plus remote roles that allow India. Onsite roles in Dubai or Singapore are not included. Say so if that should change.
+```bash
+./kb import-applied past-applications.csv
+```
 
-## Score
+## Schedule
 
-Filter is 4.0 out of 5. Roles below that are recorded and not tailored or submitted.
+Run `/daily-run` from a Claude Code scheduled task each morning. The machine must be awake with
+Chrome open. Nothing is ever submitted without your approval, so a scheduled run ends with a
+summary and a list of applications waiting for you.

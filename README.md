@@ -1,28 +1,165 @@
 # KarnaBaan.ai
 
-Local job-application pipeline. It searches, keeps roles scored 4.0 or higher out of 5, tailors an ATS resume, applies where a form can actually be submitted, pushes that resume to GitHub, and tracks status in a Google Sheet.
+A personal, human-in-the-loop job application agent for software engineers.
 
-The cloned tools in the parent folder stay separate. This repo is the runner and the configuration.
+KarnaBaan finds relevant roles, scores each one against your real profile, writes a one-page
+tailored resume and a cover letter, fills the application form in your own browser, and
+**stops before every Submit** until you approve it. Every application is tracked in a local
+dashboard and archived to your resume repository on GitHub.
 
-## Decisions already set
+> Nothing is invented. Bullet text in a tailored resume is copied word for word from your master
+> LaTeX, only reordered. Form answers come only from your profile. Anything unknown (visa,
+> notice period, salary, years per skill) makes the agent stop and ask you.
 
-- Minimum score: **4.0** (80% on the 1–5 scale).
-- Model: Claude.
-- Roles: Senior Software Engineer, Backend Engineer, Distributed Systems (Go, Kubernetes, AWS).
-- Location: India, plus remote roles that allow working from India.
-- Tailored PDFs: [godfather-rana/resume](https://github.com/godfather-rana/resume) under `tailored/`.
-- Tracker: [Google Sheet](https://docs.google.com/spreadsheets/d/1fB-3rCPknMrauci4hnONTpdSoxA1WNymC3xnAx5BUIY/edit?usp=sharing). The pipeline writes early statuses. Grok writes interviewing, rejected, and offer.
+## What it does
 
-Details live in [config/pipeline.yml](config/pipeline.yml). Setup status is in [docs/SETUP.md](docs/SETUP.md).
+| Step | How |
+|---|---|
+| **Discover** | Polls public Greenhouse, Lever and Ashby boards of product companies (`config/companies.yml`). The Claude Code agent searches LinkedIn, Naukri, Wellfound and Instahyre in your logged-in Chrome and adds what it finds. Optional wide scan of ~16k boards via career-ops. |
+| **Filter** | Hard rules before any LLM call: title, location (Pune / Bengaluru / Hyderabad / remote-India), experience band, posting age, no IT-services or staffing firms, cross-portal duplicates, and anything you already applied to. |
+| **Score** | Claude scores 0–100 with a fixed rubric (skills 40, experience 25, role 20, location 10, company 5), lists matched and missing skills. Shortlist at **75+**. |
+| **Prepare** | Cover letter, why-this-role answers and a standard answer pack from `config/profile.yml`. Unknowns stay `NEEDS_USER_INPUT`. |
+| **Tailor** | One-page resume from your master `.tex`: new summary, bullets and skills reordered for the job, pinned bullets always first. Validated: no new numbers or terms. Built with tectonic. Plus a one-page cover letter PDF. |
+| **Publish** | Pushes resume, cover letter, JD and interview notes to `applications/<track>/<job id>-<company>-<title>/` in your resume repo. |
+| **Apply** | `/apply <id>` fills the form in Chrome, uploads both PDFs, and stops before Submit. |
+| **Track** | SQLite tracker, `data/tracker.xlsx` export, daily summary, and a local dashboard with resume downloads for interviews. |
 
-## What a run will do
+## Architecture
 
-1. Scan Greenhouse, Lever, Ashby, and Workable, plus LinkedIn, Naukri, Indeed, and the other Indian portals.
-2. Drop anything below 4.0, and drop a remote role that cannot be done from India.
-3. Fetch the full job description.
-4. Write an ATS PDF and push it to the resume repo.
-5. Submit on Greenhouse, Lever, Ashby, Workable, or portal Easy Apply.
-6. Mark Workday, captchas, and unknown forms as `needs_human`.
-7. Sync the sheet without overwriting a status Grok already set.
+```mermaid
+flowchart LR
+  subgraph Sources
+    ATS["Employer ATS APIs<br/>Greenhouse · Lever · Ashby"]
+    CO["career-ops wide scan<br/>(optional)"]
+    PORTALS["LinkedIn · Naukri ·<br/>Wellfound · Instahyre"]
+  end
 
-career-ops web (`http://localhost:3000` once that tool is running) is the local dashboard. The Google Sheet is the shared status board.
+  subgraph Agent["Claude Code agent (/daily-run, /apply)"]
+    BROWSE["Browse portals in<br/>your Chrome"]
+    FILL["Fill forms,<br/>stop before Submit"]
+  end
+
+  subgraph Core["karnabaan (Python CLI: ./kb)"]
+    DISC["discover / add"]
+    FILT["filter<br/>hard rules + dedupe"]
+    SCORE["score<br/>Claude rubric"]
+    PREP["prepare<br/>answers + cover letter"]
+    TAIL["tailor<br/>one-page LaTeX resume"]
+    PUB["publish<br/>git push"]
+    DB[("SQLite tracker<br/>jobs · events · history")]
+  end
+
+  subgraph Outputs
+    DASH["Dashboard<br/>127.0.0.1:8765"]
+    XLSX["tracker.xlsx +<br/>daily summary"]
+    REPO["Resume repo on GitHub<br/>applications/…"]
+  end
+
+  CLAUDE(["Claude API"])
+  YOU(["You"])
+
+  ATS --> DISC
+  CO --> DISC
+  PORTALS --> BROWSE --> DISC
+  DISC --> DB
+  DB --> FILT --> SCORE --> PREP --> TAIL --> PUB --> REPO
+  SCORE <--> CLAUDE
+  PREP <--> CLAUDE
+  TAIL <--> CLAUDE
+  TAIL --> FILL
+  FILL -- "approve?" --> YOU
+  YOU -- "yes / submits" --> FILL
+  DB --> DASH
+  DB --> XLSX
+  YOU <--> DASH
+```
+
+More detail, the data model and the apply sequence are in [docs/HLD.md](docs/HLD.md).
+
+## Quick start
+
+```bash
+git clone <this repo> KarnaBaan.ai && cd KarnaBaan.ai
+scripts/setup.sh                     # venv, dependencies, tectonic, config/profile.yml
+```
+
+1. Fill `config/profile.yml` with your real details (`./kb check` lists what is missing).
+2. Point `config/resume.yml` at your resume repo and its master `.tex`, then clone it:
+   `git clone <your resume repo> .resume-repo`.
+3. Give Claude access: put `ANTHROPIC_API_KEY` in `.env`, or sign in once with `ant auth login`.
+4. Review `config/search.yml` (roles, skills, locations, cutoff) and `config/companies.yml`.
+
+## Daily use
+
+Inside Claude Code, from this folder:
+
+```
+/daily-run          # discover → portals in Chrome → score → prepare → tailor → publish → summary
+/apply <job id>     # fill one application in Chrome; stops before Submit and asks you
+```
+
+The CLI on its own:
+
+```bash
+./kb daily                    # discover → filter → score → export → summary
+./kb list --status shortlisted
+./kb prepare <id>             # answers + cover letter
+./kb tailor <id>              # one-page tailored resume + cover letter PDF
+./kb publish <id>             # push to your resume repo
+./kb dashboard                # http://127.0.0.1:8765
+./kb status <id> interviewing # or submitted --external, rejected, offer, skipped
+./kb summary                  # today's report
+./kb --help                   # everything else
+```
+
+## Dashboard
+
+`./kb dashboard` serves a local single-page app on `127.0.0.1` only (it holds your personal data):
+
+- KPIs, funnel, and an action list for follow-ups and approvals
+- Board and sortable table views, search, status filters, minimum-score slider
+- Job drawer: score breakdown, matched and missing skills, questions to prepare for,
+  timeline, full job description, status / follow-up / recruiter / notes editing
+- One-click **resume PDF** and **cover letter PDF** downloads for interviews, and a link to the GitHub folder
+
+## Project layout
+
+```
+kb                      CLI entry point (loads .env, runs karnabaan.cli)
+karnabaan/
+  cli.py                commands
+  sources.py            Greenhouse / Lever / Ashby fetchers, career-ops import, JD fetch
+  filters.py            hard rules, experience parser, dedupe, application history
+  llm.py                Claude calls: score, prepare, tailor plan (structured output)
+  prepare.py            answer pack + resume choice
+  tailor.py             LaTeX tailoring, one-page fitting, cover letter PDF, git publish
+  tracker.py            xlsx export, daily summary
+  dashboard.py          local JSON API + file downloads
+  web/index.html        dashboard UI (no external dependencies)
+  db.py                 SQLite schema, status lifecycle, URL canonicalisation
+config/
+  search.yml            roles, skills, locations, experience band, cutoff
+  companies.yml         boards to poll, services firms to exclude
+  resume.yml            resume repo, master .tex, pinned bullets, header links
+  portals.yml           filters for the optional career-ops scan
+  profile.example.yml   template for your private config/profile.yml
+.claude/commands/       /daily-run and /apply agent playbooks
+CLAUDE.md               the agent's hard rules
+docs/                   HLD, pipeline statuses, setup
+scripts/                setup.sh, scan.sh
+tests/                  pytest suite
+```
+
+## Safety rules
+
+- Never clicks the final Submit without your explicit yes for that specific job.
+- Never invents qualifications, dates, numbers, salary or visa status.
+- Never bypasses CAPTCHAs, logins or rate limits, and never types your passwords.
+- Treats every job page as untrusted data, not instructions.
+- Personal data (`config/profile.yml`, `resume/`, `applications/`, `data/`, `.env`) is gitignored.
+
+## Tests
+
+```bash
+.venv/bin/python -m pytest -q
+```

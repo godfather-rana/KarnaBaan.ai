@@ -1,0 +1,78 @@
+# Filters for career-ops scan-ats-full. Companies come from the public ATS directories.
+
+preferred_languages: [en]
+
+skip_tiers: [intern, entry]
+
+title_filter:
+  positive:
+    - "Software Engineer"
+    - "Backend Engineer"
+    - "Backend Developer"
+    - "Distributed Systems"
+    - "Platform Engineer"
+    - "Golang"
+    - "Go Engineer"
+    - "Kubernetes"
+  negative:
+    - "word:Intern"
+    - "word:Interns"
+    - "Internship"
+    - "word:Junior"
+    - "Recruiter"
+    - "Sales"
+    - "Marketing"
+    - "Designer"
+    - "Data Scientist"
+    - "iOS"
+    - "Android"
+    - "Frontend"
+    - "QA Engineer"
+
+location_filter:
+  allow:
+    - India
+    - Bengaluru
+    - Bangalore
+    - Hyderabad
+    - Pune
+    - Mumbai
+    - Delhi
+    - Noida
+    - Gurugram
+    - Gurgaon
+    - Chennai
+    - Dubai
+    - Abu Dhabi
+    - "United Arab Emirates"
+    - UAE
+    - Singapore
+    - Remote
+    - Worldwide
+    - Anywhere
+    - Global
+  workplace_policy:
+    onsite_locations:
+      - Bengaluru
+      - Bangalore
+      - Hyderabad
+      - Pune
+      - Mumbai
+      - Delhi
+      - Noida
+      - Gurugram
+      - Gurgaon
+      - Chennai
+      - Dubai
+      - Abu Dhabi
+      - Singapore
+    onsite_countries:
+      - India
+      - United Arab Emirates
+      - Singapore
+    remote_countries:
+      - India
+    remote_regions:
+      - Worldwide
+      - Anywhere
+      - Global

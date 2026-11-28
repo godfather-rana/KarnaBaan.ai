@@ -1,0 +1,83 @@
+# Your verified profile. Copy to config/profile.yml (gitignored) and fill it in.
+# Every form answer and cover-letter claim is taken from here. Anything set to
+# NEEDS_USER_INPUT is never guessed: the agent stops and asks you, then saves the answer.
+
+candidate:
+  full_name: Your Full Name
+  first_name: Your
+  last_name: Full Name
+  email: you@example.com
+  phone: "+91 90000 00000"
+  location: Pune, Maharashtra, India
+  portfolio: https://example.com
+  linkedin: https://www.linkedin.com/in/your-handle/
+  github: https://github.com/your-handle
+  leetcode: https://leetcode.com/u/your-handle/
+  hackerrank: https://www.hackerrank.com/profile/your-handle
+
+current:
+  company: Example Corp
+  title: Software Engineer II (SDE-II)
+  since: 2023-08
+  employment_start: 2021-08
+  total_experience_years: 5.3
+
+education:
+  - degree: Bachelor of Engineering, Computer Science
+    institute: Example Institute of Technology
+    start: 2017-07
+    end: 2021-05
+    cgpa: 8.0
+
+certifications:
+  - Example certification
+
+skills:
+  proficient: [Golang, Python, C++, Distributed Systems, Microservices, AWS, Docker]
+  familiar: [gRPC, Kubernetes, RAG]
+  years:                      # answers "how many years of X" questions
+    golang: NEEDS_USER_INPUT
+    cpp: NEEDS_USER_INPUT
+    python: NEEDS_USER_INPUT
+    aws: NEEDS_USER_INPUT
+    docker: NEEDS_USER_INPUT
+    kubernetes: NEEDS_USER_INPUT
+    llm_rag: NEEDS_USER_INPUT
+
+experience:
+  - company: Example Corp
+    location: Pune, India
+    title: Software Engineer II
+    start: 2023-08
+    end: present
+    highlights:
+      - One line per achievement, with real numbers only.
+  - company: Example Corp
+    location: Pune, India
+    title: Software Engineer
+    start: 2021-08
+    end: 2023-07
+    highlights:
+      - One line per achievement, with real numbers only.
+
+resumes:
+  - id: master
+    path: resume/Your_Resume.pdf       # gitignored folder
+    use_for: [backend, distributed-systems, ai-infra]
+
+application_answers:
+  notice_period: NEEDS_USER_INPUT
+  last_working_day: NEEDS_USER_INPUT
+  currently_serving_notice: NEEDS_USER_INPUT
+  current_ctc_lpa: NEEDS_USER_INPUT
+  expected_ctc_lpa: NEEDS_USER_INPUT
+  disclose_ctc: only_when_required   # never | only_when_required
+  work_authorization_india: NEEDS_USER_INPUT
+  requires_sponsorship: NEEDS_USER_INPUT
+  willing_to_relocate: NEEDS_USER_INPUT
+  open_to_hybrid_onsite: NEEDS_USER_INPUT
+  gender: decline_to_answer
+  date_of_birth: decline_to_answer
+  disability: decline_to_answer
+  veteran_status: decline_to_answer
+  how_did_you_hear: Company careers page

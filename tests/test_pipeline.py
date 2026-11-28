@@ -1,0 +1,90 @@
+import argparse
+import json
+
+import pytest
+
+from karnabaan import cli, config, db, filters, prepare
+
+
+@pytest.fixture
+def conn(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DB_PATH", tmp_path / "t.db")
+    monkeypatch.setattr(config, "APPLICATIONS", tmp_path / "apps")
+    with db.connect(tmp_path / "t.db") as c:
+        yield c
+
+
+def add(c, **kw):
+    job = {"url": "https://jobs.lever.co/x/1", "company": "Acme", "title": "Senior Software Engineer",
+           "location": "Pune", "source": "test", "description": "5+ years of software experience in Go."}
+    job.update(kw)
+    return db.upsert_job(c, job)[0]
+
+
+def test_canonical_url_strips_tracking():
+    assert db.canonical_url("https://x.com/a/?utm_source=li&gh_jid=5#top") == "https://x.com/a?gh_jid=5"
+    assert db.canonical_url("https://www.linkedin.com/jobs/view/senior-go-dev-at-acme-4012345678/?trk=x") == \
+        "https://www.linkedin.com/jobs/view/4012345678"
+
+
+def test_same_url_is_not_added_twice(conn):
+    a = add(conn)
+    b = add(conn, url="https://jobs.lever.co/x/1?utm_source=linkedin")
+    assert a == b
+
+
+def test_cross_portal_duplicate(conn):
+    add(conn, url="https://jobs.lever.co/acme/1", company="Acme Technologies Pvt Ltd")
+    add(conn, url="https://www.linkedin.com/jobs/view/99", company="Acme")
+    filters.run(conn, config.search(), config.companies())
+    statuses = [r["status"] for r in conn.execute("SELECT status FROM jobs ORDER BY id")]
+    assert statuses == ["qualified", "duplicate"]
+
+
+def test_services_company_and_location_and_experience(conn):
+    add(conn, url="https://a/1", company="Infosys", title="Senior Software Engineer")
+    add(conn, url="https://a/2", company="B", title="Senior Software Engineer", location="Remote - US")
+    add(conn, url="https://a/3", company="C", title="Senior Software Engineer", description="10+ years of experience")
+    add(conn, url="https://a/4", company="D", title="Senior Software Engineer", location="Mumbai")
+    filters.run(conn, config.search(), config.companies())
+    reasons = [r["status_reason"] for r in conn.execute("SELECT status_reason FROM jobs ORDER BY id")]
+    assert "services" in reasons[0]
+    assert "remote but limited" in reasons[1]
+    assert "needs 10+ years" in reasons[2]
+    assert "not Pune" in reasons[3]
+
+
+def test_already_applied_history(conn):
+    conn.execute("INSERT INTO applied_history(company,title) VALUES('Acme','Senior Software Engineer')")
+    add(conn)
+    filters.run(conn, config.search(), config.companies())
+    assert conn.execute("SELECT status FROM jobs").fetchone()["status"] == "already_applied"
+
+
+def test_score_import_respects_cutoff_and_company_type(conn):
+    a = add(conn, url="https://a/1")
+    b = add(conn, url="https://a/2", title="Backend Engineer")
+    c = add(conn, url="https://a/3", title="SDE III")
+    base = {"breakdown": {}, "missing_skills": [], "location_verdict": "eligible", "rationale": ""}
+    assert cli._apply_score(conn, a, {**base, "score": 80, "company_type": "product"}, 75) == "shortlisted"
+    assert cli._apply_score(conn, b, {**base, "score": 74, "company_type": "product"}, 75) == "scored_low"
+    assert cli._apply_score(conn, c, {**base, "score": 90, "company_type": "services"}, 75) == "scored_low"
+
+
+def test_submit_requires_approval(conn, monkeypatch):
+    jid = add(conn)
+    conn.commit()
+    with pytest.raises(SystemExit):
+        cli.cmd_status(argparse.Namespace(id=jid, status="submitted", note=None, recruiter=None,
+                                          follow_up=None, external=False))
+
+
+def test_pack_never_fills_unknowns(conn, tmp_path):
+    jid = add(conn)
+    row = db.get_job(conn, jid)
+    profile = config.profile()
+    pack = prepare.write_pack(row, profile, {"focus": "backend"}, None)
+    data = json.loads(pack["answers_path"].read_text())
+    for key in pack["needs_user_input"]:
+        assert data["answers"][key] == config.NEEDS_INPUT
+    assert data["answers"]["email"] == profile["candidate"]["email"]
