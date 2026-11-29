@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 import datetime as dt
 import json
 import sys
@@ -141,13 +142,26 @@ def cmd_score(a: argparse.Namespace) -> None:
 
 def cmd_set_jd(a: argparse.Namespace) -> None:
     jd = _read_jd(a)
+    m = re.search(r"KBJD(.*?)KBEND", jd or "", re.S)
+    if m:  # output of karnabaan/portals/jd.js
+        page = json.loads(m.group(1))
+        jd = page["text"]
+        if page.get("applied"):
+            print("Note: the page says you already applied. If so: ./kb status "
+                  f"{a.id} already_applied --note 'portal shows applied'")
     if not jd:
         raise SystemExit("Pass --jd-file <file> or --jd-file - (stdin)")
     with db.connect() as conn:
         db.get_job(conn, a.id)
         conn.execute("UPDATE jobs SET description=?, updated_at=? WHERE id=?", (jd, db.now(), a.id))
         exp_min, exp_max, exp_text = filters.experience_range(jd)
-        conn.execute("UPDATE jobs SET exp_min=?, exp_max=?, experience_text=? WHERE id=?", (exp_min, exp_max, exp_text, a.id))
+        if exp_min is not None:  # otherwise keep what the portal stated
+            conn.execute("UPDATE jobs SET exp_min=?, exp_max=?, experience_text=? WHERE id=?", (exp_min, exp_max, exp_text, a.id))
+            ok, why = filters.experience_ok(exp_min, exp_max, config.search())
+            r = db.get_job(conn, a.id)
+            if not ok and r["status"] == "qualified":
+                db.set_status(conn, a.id, "filtered_out", why)
+                print(f"Job {a.id} filtered out: {why}")
         db.log(conn, a.id, "set_jd", {"chars": len(jd)})
     print(f"Saved {len(jd)} characters for job {a.id}")
 
@@ -500,6 +514,79 @@ def cmd_followed_up(a: argparse.Namespace) -> None:
     print(f"Job {a.id}: follow-up logged, next one {nxt}")
 
 
+# ---------------------------------------------------------------- portals (Naukri, Wellfound, Instahyre)
+
+def _kbjson_rows(text: str) -> list[dict[str, Any]]:
+    chunks = re.findall(r"KBJSON(.*?)KBEND", text, re.S)
+    if not chunks:
+        stripped = text.strip()
+        return json.loads(stripped) if stripped.startswith("[") else []
+    rows: list[dict[str, Any]] = []
+    for c in chunks:
+        rows += json.loads(c)
+    return rows
+
+
+def _num_or_none(v: Any) -> float | None:
+    try:
+        return float(v) if v not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def cmd_ingest(a: argparse.Namespace) -> None:
+    """Load jobs a portal extractor (karnabaan/portals/*.js) wrote into the page."""
+    text = sys.stdin.read() if a.file == "-" else Path(a.file).read_text(encoding="utf-8")
+    rows = _kbjson_rows(text)
+    new = known = 0
+    with db.connect() as conn:
+        for r in rows:
+            if not r.get("url") or not r.get("title"):
+                continue
+            desc = sources.clean_html(r.get("description")) if r.get("description") else None
+            job_id, inserted = db.upsert_job(conn, {
+                "url": r["url"], "company": r.get("company") or "", "title": r["title"],
+                "location": r.get("location") or "", "source": r.get("source") or a.source,
+                "posted_at": r.get("posted_at"), "description": desc})
+            if not inserted:
+                known += 1
+                continue
+            new += 1
+            notes = []
+            if r.get("may_know"):
+                notes.append(f"{r['source']}: {r['may_know']} people you may know there")
+            if r.get("compensation"):
+                notes.append(f"compensation: {r['compensation']}")
+            if r.get("external_apply"):
+                notes.append("applies on the company site")
+            if r.get("portal_status"):
+                notes.append(f"portal status: {r['portal_status']}")
+            lo, hi = _num_or_none(r.get("exp_min")), _num_or_none(r.get("exp_max"))
+            m = re.search(r"(\d+)\s*(?:-|to)\s*(\d+)", r.get("experience") or "")
+            if lo is None and m:
+                lo, hi = float(m.group(1)), float(m.group(2))
+            conn.execute(
+                "UPDATE jobs SET exp_min=?, exp_max=?, experience_text=?, company_type=?, notes=? WHERE id=?",
+                (lo, hi,
+                 r.get("experience") or None, "staffing_agency" if r.get("staffing") else None,
+                 "; ".join(notes) or None, job_id))
+    print(f"{new} new, {known} already tracked ({len(rows)} rows). Next: ./kb filter && ./kb need-jd")
+
+
+def cmd_need_jd(a: argparse.Namespace) -> None:
+    """Qualified jobs still missing a full description: open each, then ./kb set-jd."""
+    with db.connect() as conn:
+        sql = "SELECT * FROM jobs WHERE status='qualified' AND length(COALESCE(description,''))<?"
+        args: list[Any] = [MIN_JD_CHARS]
+        if a.source:
+            sql += " AND source=?"
+            args.append(a.source)
+        rows = conn.execute(sql + " ORDER BY id", args).fetchall()
+    for r in rows:
+        print(f"[{r['id']}] {r['source']} · {r['company']} — {r['title']}\n      {r['url']}")
+    print(f"{len(rows)} jobs need a description")
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="kb", description="KarnaBaan job pipeline. Nothing here clicks Submit.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -662,6 +749,15 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("id", type=int)
     s.add_argument("--note")
     s.set_defaults(fn=cmd_followed_up)
+
+    s = sub.add_parser("ingest", help="load jobs from a portal extractor's KBJSON output (file, or - for stdin)")
+    s.add_argument("file")
+    s.add_argument("--source", default="portal")
+    s.set_defaults(fn=cmd_ingest)
+
+    s = sub.add_parser("need-jd", help="qualified jobs with no full description yet (open each, then set-jd)")
+    s.add_argument("--source")
+    s.set_defaults(fn=cmd_need_jd)
 
     a = p.parse_args(argv)
     a.fn(a)

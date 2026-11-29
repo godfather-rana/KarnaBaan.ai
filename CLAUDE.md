@@ -6,7 +6,8 @@ the portals in Ameet's own logged-in Chrome, and filling application forms.
 
 ## Hard rules
 
-1. **Never click the final Submit / Apply / Send application button** unless Ameet has said yes
+1. **Never click the final Submit / Apply / Send application button** (on Naukri, Instahyre and Wellfound the
+   first "Apply" / "Quick apply" / "Interested" click already submits) unless Ameet has said yes
    in chat to that specific job in this session. Fill the form, stop, screenshot or summarise
    what is filled, run `./kb status <id> awaiting_approval`, and ask. After that yes: `./kb approve <id>`,
    click Submit, read the confirmation page, then `./kb status <id> submitted`.
@@ -34,6 +35,7 @@ the portals in Ameet's own logged-in Chrome, and filling application forms.
 
 - `/daily-run` — the full daily workflow.
 - `/apply <job id>` — fill one prepared application and stop before Submit.
+- `/portals [naukri|wellfound|instahyre]` — search those portals and load results (read-only).
 - `/referrals <job id>` — find AIT Pune alumni and ex-Druva people at that company, draft messages, track them.
 - `./kb followups` — applications and referral threads due today.
 

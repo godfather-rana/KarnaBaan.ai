@@ -120,3 +120,24 @@ def test_application_follow_up_reschedules(conn):
     nxt = referrals.mark_application_followed_up(conn, jid, "pinged recruiter")
     assert db.get_job(conn, jid)["follow_up_date"] == nxt > db.today()
     assert conn.execute("SELECT COUNT(*) FROM events WHERE job_id=? AND action='followed_up'", (jid,)).fetchone()[0] == 1
+
+
+def test_ingest_portal_rows(conn, tmp_path, monkeypatch):
+    rows = [
+        {"url": "https://www.naukri.com/job-listings-golang-dev-acme-pune-5-to-9-years-123?src=directSearch",
+         "company": "Acme Cloud", "title": "Senior Golang Developer", "location": "Pune",
+         "experience": "5-9 Yrs", "staffing": False, "source": "naukri"},
+        {"url": "https://www.naukri.com/job-listings-golang-dev-x-pune-5-to-9-years-124", "company": "Talent Co",
+         "title": "Golang Developer", "location": "Pune", "experience": "5-10 Yrs", "staffing": True, "source": "naukri"},
+        {"url": "https://wellfound.com/jobs/1-backend", "company": "Tiny", "title": "Backend Engineer",
+         "location": "Bengaluru", "exp_min": 3, "compensation": "₹5L – ₹8L", "source": "wellfound"},
+    ]
+    f = tmp_path / "page.txt"
+    f.write_text("Title: x\n---\nKBJSON" + json.dumps(rows) + "KBEND")
+    cli.main(["ingest", str(f)])
+    cli.main(["filter"])
+    got = {r["company"]: r for r in conn.execute("SELECT * FROM jobs")}
+    assert got["Acme Cloud"]["status"] == "qualified" and got["Acme Cloud"]["exp_min"] == 5
+    assert "?src" not in got["Acme Cloud"]["url"]
+    assert got["Talent Co"]["status"] == "filtered_out" and "staffing" in got["Talent Co"]["status_reason"]
+    assert got["Tiny"]["status"] == "filtered_out" and "pay" in got["Tiny"]["status_reason"]

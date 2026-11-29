@@ -15,8 +15,8 @@ dashboard and archived to your resume repository on GitHub.
 
 | Step | How |
 |---|---|
-| **Discover** | Polls public Greenhouse, Lever and Ashby boards of product companies (`config/companies.yml`). The Claude Code agent searches LinkedIn, Naukri, Wellfound and Instahyre in your logged-in Chrome and adds what it finds. Optional wide scan of ~16k boards via career-ops. |
-| **Filter** | Hard rules before any LLM call: title, location (Pune / Bengaluru / Hyderabad / remote-India), experience band, posting age, no IT-services or staffing firms, cross-portal duplicates, and anything you already applied to. |
+| **Discover** | Polls public Greenhouse, Lever and Ashby boards of product companies (`config/companies.yml`). The Claude Code agent searches LinkedIn in your logged-in Chrome, and `/portals` reads Naukri, Wellfound and Instahyre search pages with small read-only extractors (`karnabaan/portals/*.js`) and loads them with `./kb ingest`. Optional wide scan of ~16k boards via career-ops. |
+| **Filter** | Hard rules before any LLM call: title, location (Pune / Bengaluru / Hyderabad / remote-India), experience band, posting age, listed pay band, no IT-services or staffing firms (including portal "consultant" posts), cross-portal duplicates, and anything you already applied to. |
 | **Score** | Claude scores 0–100 with a fixed rubric (skills 40, experience 25, role 20, location 10, company 5), lists matched and missing skills. Shortlist at **75+**. |
 | **Prepare** | Cover letter, why-this-role answers and a standard answer pack from `config/profile.yml`. Unknowns stay `NEEDS_USER_INPUT`. |
 | **Tailor** | One-page resume from your master `.tex`: new summary, bullets and skills reordered for the job, pinned bullets always first. Validated: no new numbers or terms. Built with tectonic. Plus a one-page cover letter PDF. |
@@ -97,6 +97,7 @@ Inside Claude Code, from this folder:
 
 ```
 /daily-run          # discover → portals in Chrome → score → prepare → tailor → publish → summary
+/portals            # Naukri, Wellfound, Instahyre → tracker (read-only)
 /apply <job id>     # fill one application in Chrome; stops before Submit and asks you
 ```
 
@@ -110,6 +111,8 @@ The CLI on its own:
 ./kb publish <id>             # push to your resume repo
 ./kb dashboard                # http://127.0.0.1:8765
 ./kb status <id> interviewing # or submitted --external, rejected, offer, skipped
+./kb ingest <file>            # jobs from a portal extractor's KBJSON output
+./kb need-jd                  # filtered-in jobs still missing a description
 ./kb followups                # applications and referral threads due today
 ./kb followed-up <id>         # you followed up; schedules the next one
 ./kb contact-add --job <id> --name "…" --linkedin <url> --relation college|druva|other
@@ -139,6 +142,7 @@ kb                      CLI entry point (loads .env, runs karnabaan.cli)
 karnabaan/
   cli.py                commands
   sources.py            Greenhouse / Lever / Ashby fetchers, career-ops import, JD fetch
+  portals/*.js          read-only page extractors for Naukri, Wellfound, Instahyre, and any job page (jd.js)
   filters.py            hard rules, experience parser, dedupe, application history
   llm.py                Claude calls: score, prepare, tailor plan (structured output)
   prepare.py            answer pack + resume choice
@@ -155,7 +159,7 @@ config/
   referrals.yml         networks to ask (college, past employer), message templates, follow-up timing
   portals.yml           filters for the optional career-ops scan
   profile.example.yml   template for your private config/profile.yml
-.claude/commands/       /daily-run, /apply and /referrals agent playbooks
+.claude/commands/       /daily-run, /portals, /apply and /referrals agent playbooks
 CLAUDE.md               the agent's hard rules
 docs/                   HLD, pipeline statuses, setup
 scripts/                setup.sh, scan.sh
@@ -164,7 +168,8 @@ tests/                  pytest suite
 
 ## Safety rules
 
-- Never clicks the final Submit without your explicit yes for that specific job.
+- Never clicks the final Submit without your explicit yes for that specific job. On Naukri, Instahyre and
+  Wellfound the first Apply click is the submit, so the same rule covers it.
 - Never sends a connection request or message without your yes for that person and message.
 - Never invents qualifications, dates, numbers, salary or visa status.
 - Never bypasses CAPTCHAs, logins or rate limits, and never types your passwords.

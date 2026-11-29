@@ -68,13 +68,14 @@ def title_ok(title: str, search: dict[str, Any]) -> tuple[bool, str]:
         if has_word(t, bad):
             return False, f"title contains '{bad}'"
     # Level I titles are entry level: "Software Engineer I", "SDE 1", "SDE-I".
-    if re.search(r"\b(engineer|developer|sde)\s*[-–]?\s*(i|1)\b(?![\w/])", t, re.I):
+    if re.search(r"\b(engineer|developer|sde)\s*[-–]?\s*(i|1)\b(?![\w/])", t, re.I) \
+            and not re.search(r"\b(senior|sr)\b", t, re.I):
         return False, "entry-level title (level I)"
     targets = search.get("target_titles", [])
     if any(has_word(t, x) for x in targets):
         return True, "title matches a target"
     # Generic engineering titles still pass: scoring decides.
-    if re.search(r"\b(software|backend|back-end|platform|infrastructure|distributed|systems|golang|go)\b.*\b(engineer|developer|sde)\b", t, re.I) \
+    if re.search(r"\b(software|backend|back-end|platform|infrastructure|distributed|systems|golang|go|ai|llm|genai|gen ai|ml platform)\b.*\b(engineer|developer|sde)\b", t, re.I) \
             or re.search(r"\bsde\b|\bsmts\b|\bmts\b|member of technical staff", t, re.I):
         return True, "generic engineering title"
     return False, "title is not an engineering role in scope"
@@ -125,6 +126,18 @@ def company_ok(company: str, companies: dict[str, Any]) -> tuple[bool, str]:
         if has_word(company, svc):
             return False, f"services/consulting company ('{svc}')"
     return True, "not a known services firm"
+
+
+def salary_ok(notes: str | None, search: dict[str, Any]) -> tuple[bool, str]:
+    """Portals like Wellfound list a pay band ("₹12L – ₹25L"). A top end below the floor is out."""
+    floor = search.get("min_listed_salary_lpa")
+    m = re.search(r"compensation:\s*₹?\s*([\d.]+)\s*L\s*[–-]\s*₹?\s*([\d.]+)\s*(L|cr)", notes or "", re.I)
+    if not floor or not m:
+        return True, "no listed pay band"
+    top = float(m.group(2)) * (100 if m.group(3).lower() == "cr" else 1)
+    if top < floor:
+        return False, f"listed pay tops out at {top:g} LPA (floor {floor})"
+    return True, f"listed pay up to {top:g} LPA"
 
 
 def age_ok(posted_at: str | None, search: dict[str, Any]) -> tuple[bool, str]:
@@ -202,6 +215,9 @@ def run(conn: sqlite3.Connection, search: dict[str, Any], companies: dict[str, A
     rows = conn.execute("SELECT * FROM jobs WHERE status='discovered' ORDER BY id").fetchall()
     for job in rows:
         exp_min, exp_max, exp_text = experience_range(job["description"])
+        if exp_min is None and job["exp_min"] is not None:
+            # The portal states it (Naukri "5-10 Yrs", Wellfound years fields); keep that.
+            exp_min, exp_max, exp_text = job["exp_min"], job["exp_max"], job["experience_text"]
         conn.execute("UPDATE jobs SET exp_min=?, exp_max=?, experience_text=? WHERE id=?",
                      (exp_min, exp_max, exp_text, job["id"]))
         dup = duplicate_of(conn, job)
@@ -216,10 +232,13 @@ def run(conn: sqlite3.Connection, search: dict[str, Any], companies: dict[str, A
             continue
         checks = [
             company_ok(job["company"] or "", companies),
+            (False, "posted by a staffing agency (portal flag)") if job["company_type"] == "staffing_agency"
+            else (True, ""),
             title_ok(job["title"] or "", search),
             location_ok(job["location"] or "", job["description"], search),
             experience_ok(exp_min, exp_max, search),
             age_ok(job["posted_at"], search),
+            salary_ok(job["notes"], search),
         ]
         failed = [reason for ok, reason in checks if not ok]
         if failed:

@@ -42,6 +42,7 @@ flowchart TB
 | Component | Responsibility | Notes |
 |---|---|---|
 | `sources.py` | Fetch postings from Greenhouse, Lever, Ashby; import the career-ops scan; fetch a full JD for a URL | Public APIs, no auth |
+| `portals/*.js` | Read-only extractors run in your Chrome on Naukri, Wellfound, Instahyre pages; output loaded by `./kb ingest` | Read what the page already rendered; no extra requests |
 | `filters.py` | Title, location, experience, age, company-type rules; dedupe; history match | Deterministic, no LLM cost |
 | `llm.py` | Score (rubric JSON), draft cover letter and answers, plan resume tailoring | Structured outputs, prompt caching, refusal fallback |
 | `tailor.py` | Render tailored LaTeX, validate, fit to one page, build cover letter PDF, publish to git | Bullet text is never edited |

@@ -2,6 +2,9 @@
 
 min_match_score: 75          # out of 100; only these are shortlisted
 max_posting_age_days: 21     # prioritise recent postings
+# Jobs whose listed pay band (Wellfound, some Naukri posts) tops out below this are dropped.
+# A guess until you confirm your expected CTC in profile.yml.
+min_listed_salary_lpa: 25
 
 target_titles:
   - Senior Software Engineer
@@ -66,7 +69,31 @@ experience:
 locations:
   cities: [Pune, Bengaluru, Bangalore, Hyderabad]
   # Remote counts only when it is open to India.
-  remote_markers: [remote]
+  remote_markers: [remote, work from home, wfh]
   remote_india_markers: [india, apac, asia, anywhere, worldwide, global]
   # A remote role naming only these regions is excluded.
   remote_blocked_markers: [usa, us only, united states, canada, europe, emea, uk, latam, brazil, mexico, australia, japan]
+
+# Portal searches the agent runs in your Chrome (see .claude/commands/portals.md).
+# Each portal's extractor lives in karnabaan/portals/<name>.js.
+portal_searches:
+  naukri:
+    # Naukri keyword search is noisy (mostly IT services); the services filter cleans it up.
+    pages: 2
+    urls:
+      - https://www.naukri.com/golang-developer-jobs-in-pune-bengaluru-hyderabad?experience=5&jobAge=7
+      - https://www.naukri.com/senior-backend-engineer-golang-jobs-in-pune-bengaluru-hyderabad?experience=5&jobAge=7
+      - https://www.naukri.com/distributed-systems-engineer-jobs-in-pune-bengaluru-hyderabad?experience=5&jobAge=7
+      - https://www.naukri.com/mnjuser/recommendedjobs
+  wellfound:
+    pages: 2
+    urls:
+      - https://wellfound.com/role/l/backend-engineer/india
+      - https://wellfound.com/role/l/software-engineer/bangalore-urban
+      - https://wellfound.com/role/l/software-engineer/pune
+      - https://wellfound.com/role/l/software-engineer/hyderabad
+      - https://wellfound.com/role/r/backend-engineer
+  instahyre:
+    pages: 3
+    urls:
+      - https://www.instahyre.com/candidate/opportunities/?matching=true

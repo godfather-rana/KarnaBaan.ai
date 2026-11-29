@@ -16,25 +16,13 @@ Optionally refresh the wider career-ops scan first (it covers ~16k company board
 
 Use Claude in Chrome (Ameet's real browser, already signed in). Open a new tab; never touch the other open tabs. If a portal shows a login page, a CAPTCHA or a "too many requests" notice, skip that portal and say so in the summary.
 
-For each portal, search the last 7 days (or the closest filter), most recent first:
+- **LinkedIn Jobs:** keywords `Senior Software Engineer Golang`, `Backend Engineer Go`, `SDE III distributed systems`;
+  locations Pune, Bengaluru, Hyderabad, and India + Remote; Date posted: past week. For each fitting result, open it,
+  read the full JD with get_page_text, and add it:
+  `./kb add --url "<job url>" --company "<company>" --title "<title>" --location "<location>" --source linkedin --posted <YYYY-MM-DD> --recruiter "<name, title, profile URL if shown>" --jd-file <file>`.
+- **Naukri, Wellfound, Instahyre:** follow `/portals` (extractor → `./kb ingest` → `./kb filter` → descriptions for the survivors).
 
-| Portal | Search |
-|---|---|
-| LinkedIn Jobs | keywords `Senior Software Engineer Golang`, `Backend Engineer Go`, `SDE III distributed systems`; locations Pune, Bengaluru, Hyderabad, and India + Remote; Date posted: past week |
-| Naukri | `golang backend developer`, `senior software engineer distributed systems`; experience 5 years; locations Pune, Bengaluru, Hyderabad; freshness 7 days |
-| Wellfound | Software Engineer / Backend Engineer, India or Remote, Go |
-| Instahyre | Backend / Senior Software Engineer, 5 years, Pune, Bengaluru, Hyderabad |
-
-For every result whose title fits (`config/search.yml` → target_titles, not exclude_title_words):
-1. Open it and read the complete job description with get_page_text.
-2. If the portal marks it as already applied, record it as such.
-3. Write the JD to a temp file and add it:
-   ```bash
-   ./kb add --url "<job url>" --company "<company>" --title "<title>" --location "<location>" \
-     --source linkedin --posted <YYYY-MM-DD> --recruiter "<name, title, profile URL if shown>" --jd-file /tmp/jd.txt
-   ```
-   Then `./kb filter`.
-Stop at about 40 new jobs per portal per day.
+Then `./kb filter`. Stop at about 40 new jobs per portal per day.
 
 ## 3. Score
 
