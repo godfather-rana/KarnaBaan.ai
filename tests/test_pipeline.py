@@ -141,3 +141,17 @@ def test_ingest_portal_rows(conn, tmp_path, monkeypatch):
     assert "?src" not in got["Acme Cloud"]["url"]
     assert got["Talent Co"]["status"] == "filtered_out" and "staffing" in got["Talent Co"]["status_reason"]
     assert got["Tiny"]["status"] == "filtered_out" and "pay" in got["Tiny"]["status_reason"]
+
+
+def test_remote_board_locations_open_to_india():
+    from karnabaan import sources
+    s = config.search()
+    loc = sources._remote_location
+    assert loc([]) == "Remote (Worldwide)"
+    assert loc(["India"]) == "Remote (India)"
+    assert loc(["Brazil", "India", "Kenya"]) == "Remote (India + 2 other countries)"
+    assert filters.location_ok(loc(["India", "Mexico"]), None, s)[0]
+    assert filters.location_ok(loc([]), None, s)[0]
+    assert filters.location_ok(loc(["LATAM", "Europe", "USA", "APAC"]), None, s)[0]
+    assert not filters.location_ok(loc(["USA", "Canada"]), None, s)[0]
+    assert not filters.location_ok(loc(["Europe"]), None, s)[0]

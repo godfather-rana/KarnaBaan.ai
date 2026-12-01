@@ -58,7 +58,8 @@ Score out of 100 using exactly this rubric, and make `score` the sum of the brea
 - experience_and_seniority (0-25): the candidate has 5.3 years. Roles asking for more than 7
   years minimum, or for staff/principal scope, score low. Roles asking for 0-3 years score low.
 - role_and_responsibilities (0-20): backend, platform, distributed-systems or AI-infra engineering.
-- location_and_logistics (0-10): Pune, Bengaluru, Hyderabad, or remote open to India. Anything else is ineligible.
+- location_and_logistics (0-10): the candidate lives in Pune and will relocate within India.
+  Pune, or remote open to India: 10. Hyderabad: 9. Bengaluru: 8. Anything else is ineligible.
 - company_fit (0-5): engineering-led product company. IT services, consulting, outsourcing and
   staffing agencies get 0 and company_type other than "product".
 

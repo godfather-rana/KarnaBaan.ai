@@ -90,7 +90,6 @@ services_companies:
   - niit technologies
   - ciklum
   - toptal
-  - turing
   - andela
   - crossover
   - synechron
@@ -118,3 +117,8 @@ services_companies:
   - celebal
   - infocepts
   - anlage infotech
+  # AI-training / gig marketplaces seen on remote boards (paid per task, not employment).
+  - mercor
+  - invisible technologies
+  - outlier
+  - g2i

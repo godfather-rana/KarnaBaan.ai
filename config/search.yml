@@ -54,6 +54,13 @@ exclude_title_words:
   - support engineer
   - solutions engineer
   - customer
+  # Gig work sold as jobs on remote boards (paid per task, AI-training data).
+  - ai training
+  - ai trainer
+  - coding tasks
+  - per task
+  - /task
+  - freelance
 
 skills:
   primary: [Golang, C++, Distributed Systems, Microservices, AWS, Docker]
@@ -67,12 +74,25 @@ experience:
   min_required_max_years: 4
 
 locations:
-  cities: [Pune, Bengaluru, Bangalore, Hyderabad]
+  # Preference order: Pune (home), then Hyderabad, then Bengaluru; scoring gives 10/9/8 points.
+  # Outside India (Singapore, Dubai) is left out for now.
+  cities: [Pune, Hyderabad, Bengaluru, Bangalore]
   # Remote counts only when it is open to India.
   remote_markers: [remote, work from home, wfh]
   remote_india_markers: [india, apac, asia, anywhere, worldwide, global]
   # A remote role naming only these regions is excluded.
   remote_blocked_markers: [usa, us only, united states, canada, europe, emea, uk, latam, brazil, mexico, australia, japan]
+
+# Remote-job boards read by `./kb discover` (public APIs, no login).
+# Companies can be anywhere; the location filter keeps only roles open to someone in India.
+remote_boards:
+  himalayas:        # remote-only board; searched with country=India (India-only or worldwide roles)
+    queries: [backend engineer, golang, distributed systems, senior software engineer, platform engineer, AI infrastructure]
+    pages: 2
+  remotive:         # small and 24h delayed; asks for at most ~4 calls a day
+    categories: [software-development, devops]
+  remoteok:         # mostly US-only; the filter drops those
+    tags: [backend, golang]
 
 # Portal searches the agent runs in your Chrome (see .claude/commands/portals.md).
 # Each portal's extractor lives in karnabaan/portals/<name>.js.

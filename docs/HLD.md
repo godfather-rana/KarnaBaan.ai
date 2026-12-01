@@ -25,7 +25,7 @@ flowchart TB
   subgraph Remote
     API["Claude API"]
     GH["GitHub resume repo"]
-    BOARDS["ATS board APIs"]
+    BOARDS["ATS board APIs<br/>+ remote boards (Himalayas, Remotive, Remote OK)"]
     PORT["Job portals"]
   end
   AG -->|runs| CLI

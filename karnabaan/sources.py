@@ -1,8 +1,9 @@
-"""Job sources that need no login: employer ATS APIs and the optional career-ops scan file.
+"""Job sources that need no login: employer ATS APIs, remote-job boards (Himalayas,
+Remotive, Remote OK) and the optional career-ops scan file.
 
 LinkedIn, Naukri, Wellfound and Instahyre are searched by the Claude Code agent
-in your own logged-in Chrome (see .claude/commands/daily-run.md); it adds what it
-finds with `kb add`.
+in your own logged-in Chrome (see .claude/commands/portals.md); it loads what it
+finds with `kb ingest`.
 """
 from __future__ import annotations
 
@@ -120,6 +121,125 @@ def fetch_boards(boards: dict[str, list[str]]) -> tuple[list[dict[str, Any]], li
                     jobs += fetch(client, slug)
                 except Exception as e:  # one dead board must not stop the run
                     errors.append(f"{ats}:{slug}: {e}")
+    return jobs, errors
+
+
+# --- Remote-job boards -------------------------------------------------------
+# Each keeps only roles a person living in India can take. The location becomes
+# "Remote (<where>)" so filters.location_ok and scoring judge it like any other.
+
+def _remote_location(regions: list[str]) -> str:
+    regions = [r.strip() for r in regions if r and r.strip() and r.strip().lower() != "remote"]
+    if not regions:
+        return "Remote (Worldwide)"
+    if any(r.lower() == "india" for r in regions):
+        others = len(regions) - 1
+        return "Remote (India)" if not others else f"Remote (India + {others} other countries)"
+    return f"Remote ({', '.join(regions)})"
+
+
+def _utc(tz: float) -> str:
+    return f"UTC{tz:+g}"
+
+
+def himalayas(client: httpx.Client, queries: list[str], pages: int) -> list[dict[str, Any]]:
+    out = []
+    for q in queries:
+        for page in range(1, pages + 1):
+            r = client.get("https://himalayas.app/jobs/api/search",
+                           params={"q": q, "country": "India", "sort": "recent", "page": page})
+            r.raise_for_status()
+            jobs = r.json().get("jobs") or []
+            for j in jobs:
+                desc = clean_html(j.get("description"))
+                tz = j.get("timezoneRestrictions") or []
+                # Overlap with Indian hours matters: say which timezones they want.
+                if tz and 5.5 not in tz:
+                    desc = f"Timezone required: {', '.join(_utc(t) for t in tz)}.\n\n{desc}"
+                if j.get("minSalary") and j.get("maxSalary"):
+                    desc = (f"Listed pay: {j.get('currency', '')} {j['minSalary']}-{j['maxSalary']} "
+                            f"{j.get('salaryPeriod') or ''}.\n\n{desc}")
+                posted = j.get("pubDate")
+                out.append({
+                    "source": "himalayas",
+                    "company": j.get("companyName", ""),
+                    "title": j.get("title", ""),
+                    "location": _remote_location(j.get("locationRestrictions") or []),
+                    "url": j.get("applicationLink") or j.get("guid") or "",
+                    "description": desc,
+                    "posted_at": _iso(int(posted) * 1000) if str(posted or "").isdigit() else _iso(posted),
+                })
+            if len(jobs) < 20:
+                break
+    return out
+
+
+def remotive(client: httpx.Client, categories: list[str]) -> list[dict[str, Any]]:
+    # Remotive asks for at most ~4 calls a day; the daily run makes one per category.
+    out = []
+    for cat in categories:
+        r = client.get("https://remotive.com/api/remote-jobs", params={"category": cat})
+        r.raise_for_status()
+        for j in r.json().get("jobs", []):
+            where = j.get("candidate_required_location") or ""
+            out.append({
+                "source": "remotive",
+                "company": (j.get("company_name") or "").strip(),
+                "title": j.get("title", ""),
+                "location": _remote_location([x for x in re.split(r"[,/]", where)]),
+                "url": j.get("url", ""),
+                "description": clean_html(j.get("description")),
+                "posted_at": _iso(j.get("publication_date")),
+            })
+    return out
+
+
+def _fix_mojibake(text: str) -> str:
+    """Remote OK sends UTF-8 that was decoded as Latin-1 once ("â" for an em dash)."""
+    try:
+        return text.encode("latin-1").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return text
+
+
+def remoteok(client: httpx.Client, tags: list[str]) -> list[dict[str, Any]]:
+    out = []
+    for tag in tags:
+        r = client.get("https://remoteok.com/api", params={"tag": tag})
+        r.raise_for_status()
+        for j in r.json()[1:]:  # item 0 is the legal notice
+            where = (j.get("location") or "").strip()
+            out.append({
+                "source": "remoteok",
+                "company": _fix_mojibake(j.get("company", "")),
+                "title": _fix_mojibake(j.get("position", "")),
+                "location": _remote_location([where]) if where else "Remote",
+                "url": j.get("url", ""),
+                "description": _fix_mojibake(clean_html(j.get("description"))),
+                "posted_at": _iso(j.get("date")),
+            })
+    return out
+
+
+def fetch_remote_boards(cfg: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
+    jobs: list[dict[str, Any]] = []
+    errors: list[str] = []
+    calls = {
+        "himalayas": lambda c, v: himalayas(c, v.get("queries", []), int(v.get("pages", 1))),
+        "remotive": lambda c, v: remotive(c, v.get("categories", [])),
+        "remoteok": lambda c, v: remoteok(c, v.get("tags", [])),
+    }
+    with httpx.Client(headers=HEADERS, timeout=40, follow_redirects=True) as client:
+        for name, opts in (cfg or {}).items():
+            if name not in calls or not opts or opts.get("enabled") is False:
+                continue
+            try:
+                found = calls[name](client, opts)
+                # Same posting under several search words: keep one.
+                seen = {j["url"] for j in jobs}
+                jobs += [j for j in found if j["url"] and j["url"] not in seen and not seen.add(j["url"])]
+            except Exception as e:
+                errors.append(f"{name}: {e}")
     return jobs, errors
 
 

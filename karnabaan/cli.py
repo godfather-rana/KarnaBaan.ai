@@ -27,6 +27,11 @@ def cmd_discover(a: argparse.Namespace) -> None:
         found, errors = sources.fetch_boards(config.companies().get("boards", {}))
         jobs += found
         print(f"Employer boards: {len(found)} postings")
+    if not getattr(a, "no_remote", False):
+        found, errs = sources.fetch_remote_boards(config.search().get("remote_boards", {}))
+        jobs += found
+        errors += errs
+        print(f"Remote-job boards: {len(found)} postings")
     if not a.no_career_ops:
         co = sources.career_ops_scan()
         jobs += co
@@ -379,7 +384,7 @@ def cmd_check(a: argparse.Namespace) -> None:
 
 
 def cmd_daily(a: argparse.Namespace) -> None:
-    cmd_discover(argparse.Namespace(no_boards=False, no_career_ops=False))
+    cmd_discover(argparse.Namespace(no_boards=False, no_career_ops=False, no_remote=False))
     cmd_filter(a)
     if a.export_scores:
         cmd_score(argparse.Namespace(limit=a.limit, export_file=a.export_scores, import_file=None))
@@ -591,9 +596,10 @@ def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="kb", description="KarnaBaan job pipeline. Nothing here clicks Submit.")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    s = sub.add_parser("discover", help="pull jobs from employer boards and the career-ops scan")
+    s = sub.add_parser("discover", help="pull jobs from employer boards, remote-job boards and the career-ops scan")
     s.add_argument("--no-boards", action="store_true")
     s.add_argument("--no-career-ops", action="store_true")
+    s.add_argument("--no-remote", action="store_true", help="skip Himalayas, Remotive and Remote OK")
     s.set_defaults(fn=cmd_discover)
 
     s = sub.add_parser("add", help="add one job found on a portal (LinkedIn, Naukri, ...)")

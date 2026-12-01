@@ -31,6 +31,30 @@ the portals in Ameet's own logged-in Chrome, and filling application forms.
 8. Keep the pace human: one portal search at a time, a few seconds between pages, at most
    ~30 application forms a day.
 
+## Ameet's standing preferences
+
+Saved in git so every session, on any computer, follows them. The config files are the source of
+truth; whenever Ameet states or changes a preference, update this list and the file named, and
+commit it. Personal facts (contact details, CTC, notice period) stay in the gitignored `profile.yml`.
+
+- **Roles:** Senior Software Engineer, SDE-II/III, Backend, Platform, Distributed Systems, AI
+  infrastructure. Primary skills Golang, C++, distributed systems, microservices, AWS, Docker
+  (`config/search.yml`).
+- **Companies:** product companies only. No IT services, consulting, staffing agencies or
+  per-task gig work (`config/companies.yml`). Never contact anyone currently at Druva.
+- **Locations, in order:** Pune (home), then Hyderabad, then Bengaluru. Willing to relocate within
+  India. Remote is welcome from a company based anywhere, as long as he can work from India.
+  Outside India (Singapore, Dubai) is out for now (`config/search.yml` → `locations`,
+  `profile.yml` → `willing_to_relocate`).
+- **Shortlist:** score of 75 or more out of 100.
+- **Resume:** always one page, tailored per job, facts unchanged. Name: "Ameet Kumar Rana".
+- **Salary:** disclose only when a form requires it. Figures live in the gitignored `profile.yml`.
+- **Default batch:** when he says "start applying" without numbers, aim for 6 LinkedIn jobs and 5
+  from the other portals (Naukri, Instahyre, Wellfound, remote boards), best scores first,
+  Pune > Hyderabad > Bengaluru on ties.
+- **Referrals:** AIT Pune alumni and ex-Druva people first (`config/referrals.yml`).
+- **Sign-ins:** he signs in himself. Wellfound needs his sign-in before applying there.
+
 ## Commands
 
 - `/daily-run` — the full daily workflow.

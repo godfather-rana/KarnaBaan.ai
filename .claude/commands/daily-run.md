@@ -10,6 +10,8 @@ Run Ameet's daily job-search workflow. Follow CLAUDE.md's hard rules throughout.
 ./kb discover && ./kb filter
 ```
 
+`discover` also reads the remote-job boards (Himalayas, Remotive, Remote OK) once; Remotive asks for at most ~4 calls a day, so don't run it repeatedly.
+
 Optionally refresh the wider career-ops scan first (it covers ~16k company boards and takes a few minutes): `scripts/scan.sh`, then `./kb discover --no-boards` (needs a career-ops checkout; set CAREER_OPS_DIR).
 
 ## 2. Portals in Ameet's Chrome

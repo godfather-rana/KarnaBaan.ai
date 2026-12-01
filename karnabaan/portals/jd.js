@@ -6,7 +6,7 @@
   const i = text.search(/job description|about the role|about the job|responsibilities/i);
   const head = text.slice(Math.max(0, i - 600), i);
   let body = i >= 0 ? text.slice(i) : text;
-  const end = body.search(/\n(all about us|similar jobs|jobs you might|people also viewed)\b/i);
+  const end = body.search(/\n(all about us|similar jobs|jobs you might|people also viewed|looking for talent\?|benefits found in job post)(?!\w)/i);
   if (end > 0) body = body.slice(0, end);
   const applied = /\b(already applied|applied on|you applied|application sent)\b/i.test(text);
   const attempted = /apply attempted/i.test(text);  // Naukri: you clicked "apply on company site" before

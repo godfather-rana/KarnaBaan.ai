@@ -15,8 +15,8 @@ dashboard and archived to your resume repository on GitHub.
 
 | Step | How |
 |---|---|
-| **Discover** | Polls public Greenhouse, Lever and Ashby boards of product companies (`config/companies.yml`). The Claude Code agent searches LinkedIn in your logged-in Chrome, and `/portals` reads Naukri, Wellfound and Instahyre search pages with small read-only extractors (`karnabaan/portals/*.js`) and loads them with `./kb ingest`. Optional wide scan of ~16k boards via career-ops. |
-| **Filter** | Hard rules before any LLM call: title, location (Pune / Bengaluru / Hyderabad / remote-India), experience band, posting age, listed pay band, no IT-services or staffing firms (including portal "consultant" posts), cross-portal duplicates, and anything you already applied to. |
+| **Discover** | Polls public Greenhouse, Lever and Ashby boards of product companies (`config/companies.yml`) and the remote-job boards Himalayas, Remotive and Remote OK (`remote_boards` in `config/search.yml`; companies anywhere, roles open to someone in India). The Claude Code agent searches LinkedIn in your logged-in Chrome, and `/portals` reads Naukri, Wellfound and Instahyre search pages with small read-only extractors (`karnabaan/portals/*.js`) and loads them with `./kb ingest`. Optional wide scan of ~16k boards via career-ops. |
+| **Filter** | Hard rules before any LLM call: title, location (Pune / Hyderabad / Bengaluru, or remote open to India from a company anywhere), experience band, posting age, listed pay band, no IT-services or staffing firms (including portal "consultant" posts and per-task AI-training gigs), cross-portal duplicates, and anything you already applied to. |
 | **Score** | Claude scores 0–100 with a fixed rubric (skills 40, experience 25, role 20, location 10, company 5), lists matched and missing skills. Shortlist at **75+**. |
 | **Prepare** | Cover letter, why-this-role answers and a standard answer pack from `config/profile.yml`. Unknowns stay `NEEDS_USER_INPUT`. |
 | **Tailor** | One-page resume from your master `.tex`: new summary, bullets and skills reordered for the job, pinned bullets always first. Validated: no new numbers or terms. Built with tectonic. Plus a one-page cover letter PDF. |
@@ -90,6 +90,19 @@ scripts/setup.sh                     # venv, dependencies, tectonic, config/prof
    `git clone <your resume repo> .resume-repo`.
 3. Give Claude access: put `ANTHROPIC_API_KEY` in `.env`, or sign in once with `ant auth login`.
 4. Review `config/search.yml` (roles, skills, locations, cutoff) and `config/companies.yml`.
+
+### On another computer
+
+Everything that steers the agent is in git: the rules and Ameet's standing preferences
+(`CLAUDE.md`), the playbooks (`.claude/commands/`), and the search, company and referral settings
+(`config/*.yml`). A fresh clone plus `scripts/setup.sh` behaves the same way.
+
+What is not in git, because it is personal: `config/profile.yml` (contact details, CTC, form
+answers), `data/` (the tracker database), `applications/`, `reports/` and `.env`. To carry them
+over, copy those paths from the old machine (for example `tar czf kb-private.tgz config/profile.yml
+data applications reports` and unpack it in the new clone). Without them the new machine starts
+with an empty tracker; `./kb import-resume-repo .resume-repo` rebuilds the already-applied history
+from your resume repo.
 
 ## Daily use
 
