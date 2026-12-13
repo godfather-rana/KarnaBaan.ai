@@ -22,7 +22,7 @@ Use Claude in Chrome (Ameet's real browser, already signed in). Open a new tab; 
   locations Pune, Bengaluru, Hyderabad, and India + Remote; Date posted: past week. For each fitting result, open it,
   read the full JD with get_page_text, and add it:
   `./kb add --url "<job url>" --company "<company>" --title "<title>" --location "<location>" --source linkedin --posted <YYYY-MM-DD> --recruiter "<name, title, profile URL if shown>" --jd-file <file>`.
-- **Naukri, Wellfound, Instahyre:** follow `/portals` (extractor → `./kb ingest` → `./kb filter` → descriptions for the survivors).
+- **Naukri, Wellfound, Instahyre, Hirist:** follow `/portals` (extractor → `./kb ingest` → `./kb filter` → descriptions for the survivors).
 
 Then `./kb filter`. Stop at about 40 new jobs per portal per day.
 

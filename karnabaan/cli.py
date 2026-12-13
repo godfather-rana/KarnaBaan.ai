@@ -519,7 +519,7 @@ def cmd_followed_up(a: argparse.Namespace) -> None:
     print(f"Job {a.id}: follow-up logged, next one {nxt}")
 
 
-# ---------------------------------------------------------------- portals (Naukri, Wellfound, Instahyre)
+# ---------------------------------------------------------------- portals (Naukri, Wellfound, Instahyre, Hirist)
 
 def _kbjson_rows(text: str) -> list[dict[str, Any]]:
     chunks = re.findall(r"KBJSON(.*?)KBEND", text, re.S)

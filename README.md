@@ -33,7 +33,7 @@ flowchart LR
   subgraph Sources
     ATS["Employer ATS APIs<br/>Greenhouse · Lever · Ashby"]
     CO["career-ops wide scan<br/>(optional)"]
-    PORTALS["LinkedIn · Naukri ·<br/>Wellfound · Instahyre"]
+    PORTALS["LinkedIn · Naukri ·<br/>Wellfound · Instahyre · Hirist"]
   end
 
   subgraph Agent["Claude Code agent (/daily-run, /apply)"]
@@ -110,7 +110,7 @@ Inside Claude Code, from this folder:
 
 ```
 /daily-run          # discover → portals in Chrome → score → prepare → tailor → publish → summary
-/portals            # Naukri, Wellfound, Instahyre → tracker (read-only)
+/portals            # Naukri, Wellfound, Instahyre, Hirist → tracker (read-only)
 /apply <job id>     # fill one application in Chrome; stops before Submit and asks you
 ```
 
@@ -155,7 +155,7 @@ kb                      CLI entry point (loads .env, runs karnabaan.cli)
 karnabaan/
   cli.py                commands
   sources.py            Greenhouse / Lever / Ashby fetchers, career-ops import, JD fetch
-  portals/*.js          read-only page extractors for Naukri, Wellfound, Instahyre, and any job page (jd.js)
+  portals/*.js          read-only page extractors for Naukri, Wellfound, Instahyre, Hirist, and any job page (jd.js)
   filters.py            hard rules, experience parser, dedupe, application history
   llm.py                Claude calls: score, prepare, tailor plan (structured output)
   prepare.py            answer pack + resume choice
@@ -181,7 +181,7 @@ tests/                  pytest suite
 
 ## Safety rules
 
-- Never clicks the final Submit without your explicit yes for that specific job. On Naukri, Instahyre and
+- Never clicks the final Submit without your explicit yes for that specific job. On Naukri, Instahyre, Hirist and
   Wellfound the first Apply click is the submit, so the same rule covers it.
 - Never sends a connection request or message without your yes for that person and message.
 - Never invents qualifications, dates, numbers, salary or visa status.

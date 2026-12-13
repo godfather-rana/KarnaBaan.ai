@@ -1,7 +1,7 @@
 """Job sources that need no login: employer ATS APIs, remote-job boards (Himalayas,
 Remotive, Remote OK) and the optional career-ops scan file.
 
-LinkedIn, Naukri, Wellfound and Instahyre are searched by the Claude Code agent
+LinkedIn, Naukri, Wellfound, Instahyre and Hirist are searched by the Claude Code agent
 in your own logged-in Chrome (see .claude/commands/portals.md); it loads what it
 finds with `kb ingest`.
 """

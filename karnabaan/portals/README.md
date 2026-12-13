@@ -13,3 +13,4 @@ The extractors only read. They never click Apply.
 | Naukri | `naukri.com/<keywords>-jobs-in-<cities>?experience=5&jobAge=7` | snippet only: open each job that passes `./kb filter` (`./kb need-jd`) |
 | Wellfound | `wellfound.com/role/l/<role>/india` (and `/role/r/<role>` for remote) | yes, full |
 | Instahyre | `instahyre.com/candidate/opportunities/?matching=true` | no: use `./kb need-jd` |
+| Hirist | `hirist.com/k/<keyword>-jobs?minexp=4&maxexp=7` | skills tags only: use `./kb need-jd` |

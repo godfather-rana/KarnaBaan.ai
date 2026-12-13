@@ -6,7 +6,7 @@ the portals in Ameet's own logged-in Chrome, and filling application forms.
 
 ## Hard rules
 
-1. **Never click the final Submit / Apply / Send application button** (on Naukri, Instahyre and Wellfound the
+1. **Never click the final Submit / Apply / Send application button** (on Naukri, Instahyre, Wellfound and Hirist the
    first "Apply" / "Quick apply" / "Interested" click already submits) unless Ameet has said yes
    in chat to that specific job in this session. Fill the form, stop, screenshot or summarise
    what is filled, run `./kb status <id> awaiting_approval`, and ask. After that yes: `./kb approve <id>`,
@@ -50,16 +50,17 @@ commit it. Personal facts (contact details, CTC, notice period) stay in the giti
 - **Resume:** always one page, tailored per job, facts unchanged. Name: "Ameet Kumar Rana".
 - **Salary:** disclose only when a form requires it. Figures live in the gitignored `profile.yml`.
 - **Default batch:** when he says "start applying" without numbers, aim for 6 LinkedIn jobs and 5
-  from the other portals (Naukri, Instahyre, Wellfound, remote boards), best scores first,
+  from the other portals (Naukri, Hirist, Instahyre, Wellfound, remote boards), best scores first,
   Pune > Hyderabad > Bengaluru on ties.
 - **Referrals:** AIT Pune alumni and ex-Druva people first (`config/referrals.yml`).
+- **Portals:** Hirist is a main portal alongside LinkedIn, Naukri, Instahyre and Wellfound; he often asks for referrals at companies found there (`config/search.yml`).
 - **Sign-ins:** he signs in himself. Wellfound needs his sign-in before applying there.
 
 ## Commands
 
 - `/daily-run` — the full daily workflow.
 - `/apply <job id>` — fill one prepared application and stop before Submit.
-- `/portals [naukri|wellfound|instahyre]` — search those portals and load results (read-only).
+- `/portals [naukri|wellfound|instahyre|hirist]` — search those portals and load results (read-only).
 - `/referrals <job id>` — find AIT Pune alumni and ex-Druva people at that company, draft messages, track them.
 - `./kb followups` — applications and referral threads due today.
 

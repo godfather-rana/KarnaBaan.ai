@@ -117,3 +117,11 @@ portal_searches:
     pages: 3
     urls:
       - https://www.instahyre.com/candidate/opportunities/?matching=true
+  hirist:
+    # Tech-only board; many posts name the company, so referrals are easy to ask for.
+    # Posts by recruiters/staffing firms hide the client and are dropped. Search is public; Apply needs sign-in.
+    pages: 2
+    urls:
+      - https://www.hirist.com/k/golang-jobs?minexp=4&maxexp=7
+      - https://www.hirist.com/k/distributed-systems-jobs?minexp=4&maxexp=7
+      - https://www.hirist.com/k/backend-architecture-jobs?minexp=4&maxexp=7
