@@ -1,5 +1,7 @@
 import argparse
 import json
+import os
+import subprocess
 
 import pytest
 
@@ -155,3 +157,23 @@ def test_remote_board_locations_open_to_india():
     assert filters.location_ok(loc(["LATAM", "Europe", "USA", "APAC"]), None, s)[0]
     assert not filters.location_ok(loc(["USA", "Canada"]), None, s)[0]
     assert not filters.location_ok(loc(["Europe"]), None, s)[0]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="only Windows falls back to building PDFs on GitHub")
+@pytest.mark.parametrize("outcome,works", [(OSError("blocked"), False), (3221225781, False), (0, True)])
+def test_unusable_tectonic_is_detected(outcome, works, tmp_path, monkeypatch):
+    from karnabaan import tailor
+
+    def run(*args, **kw):
+        if isinstance(outcome, OSError):
+            raise outcome
+        return subprocess.CompletedProcess(args, outcome)
+    engine = tmp_path / "tectonic.exe"
+    engine.touch()
+    monkeypatch.setattr(tailor, "engine_path", lambda: engine)
+    monkeypatch.setattr(tailor.subprocess, "run", run)
+    tailor.engine_runs.cache_clear()
+    try:
+        assert tailor.engine_runs() is works
+    finally:
+        tailor.engine_runs.cache_clear()

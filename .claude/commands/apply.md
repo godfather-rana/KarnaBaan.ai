@@ -9,7 +9,7 @@ Fill the application for job $ARGUMENTS. Follow CLAUDE.md's hard rules.
 2. In Ameet's Chrome (Claude in Chrome), open the job URL in a new tab and click through to the application form. If the page says this job was already applied to, run `./kb status $ARGUMENTS already_applied` and stop.
 3. If the form needs an account, a login, a CAPTCHA, or an assessment, stop: `./kb status $ARGUMENTS prepared --note "blocked: <reason>"` and tell Ameet.
 4. Fill each field only from `application.json` → `answers`:
-   - Resume upload: `resume_path` (use the file-upload tool).
+   - Resume upload: `resume_path` (use the file-upload tool). Paths are relative to this repo; in older packs an absolute path may be from another computer, so use the same file under this repo.
    - Cover letter: upload the `*_Cover_Letter.pdf` in the job's folder; paste `cover_letter.md` only if the form has no file option. Never attach both.
    - Free-text questions not covered by `answers`: write a short truthful answer from `config/profile.yml` only. If the profile cannot answer it, leave it blank.
    - Any value `NEEDS_USER_INPUT`, or any field the profile cannot answer truthfully (visa, sponsorship, notice, salary, relocation, years per skill): stop and ask Ameet in chat before going further; record the answer in `config/profile.yml`.

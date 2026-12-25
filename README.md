@@ -19,7 +19,7 @@ dashboard and archived to your resume repository on GitHub.
 | **Filter** | Hard rules before any LLM call: title, location (Pune / Hyderabad / Bengaluru, or remote open to India from a company anywhere), experience band, posting age, listed pay band, no IT-services or staffing firms (including portal "consultant" posts and per-task AI-training gigs), cross-portal duplicates, and anything you already applied to. |
 | **Score** | Claude scores 0–100 with a fixed rubric (skills 40, experience 25, role 20, location 10, company 5), lists matched and missing skills. Shortlist at **75+**. |
 | **Prepare** | Cover letter, why-this-role answers and a standard answer pack from `config/profile.yml`. Unknowns stay `NEEDS_USER_INPUT`. |
-| **Tailor** | One-page resume from your master `.tex`: new summary, bullets and skills reordered for the job, pinned bullets always first. Validated: no new numbers or terms. Built with tectonic. Plus a one-page cover letter PDF. |
+| **Tailor** | One-page resume from your master `.tex`: new summary, bullets and skills reordered for the job, pinned bullets always first. Validated: no new numbers or terms. Built with tectonic, or on GitHub where Windows blocks it. Plus a one-page cover letter PDF. |
 | **Publish** | Pushes resume, cover letter, JD and interview notes to `applications/<track>/<job id>-<company>-<title>/` in your resume repo. |
 | **Apply** | `/apply <id>` fills the form in Chrome, uploads both PDFs, and stops before Submit. |
 | **Referrals** | `/referrals <id>` finds college alumni and ex-colleagues at the company in your LinkedIn, drafts a connection note, a referral ask and one nudge from templates (or Claude), and tracks each thread: to contact → request sent → connected → asked → referred. Nothing is sent without your yes. |
@@ -80,6 +80,8 @@ More detail, the data model and the apply sequence are in [docs/HLD.md](docs/HLD
 
 ## Quick start
 
+Works on macOS, Linux and Windows. On Windows, install Git for Windows and run everything in Git Bash (not WSL).
+
 ```bash
 git clone <this repo> KarnaBaan.ai && cd KarnaBaan.ai
 scripts/setup.sh                     # venv, dependencies, tectonic, config/profile.yml
@@ -87,7 +89,7 @@ scripts/setup.sh                     # venv, dependencies, tectonic, config/prof
 
 1. Fill `config/profile.yml` with your real details (`./kb check` lists what is missing).
 2. Point `config/resume.yml` at your resume repo and its master `.tex`, then clone it:
-   `git clone <your resume repo> .resume-repo`.
+   `git clone -c core.longpaths=true <your resume repo> .resume-repo`.
 3. Give Claude access: put `ANTHROPIC_API_KEY` in `.env`, or sign in once with `ant auth login`.
 4. Review `config/search.yml` (roles, skills, locations, cutoff) and `config/companies.yml`.
 
@@ -97,12 +99,27 @@ Everything that steers the agent is in git: the rules and Ameet's standing prefe
 (`CLAUDE.md`), the playbooks (`.claude/commands/`), and the search, company and referral settings
 (`config/*.yml`). A fresh clone plus `scripts/setup.sh` behaves the same way.
 
-What is not in git, because it is personal: `config/profile.yml` (contact details, CTC, form
-answers), `data/` (the tracker database), `applications/`, `reports/` and `.env`. To carry them
-over, copy those paths from the old machine (for example `tar czf kb-private.tgz config/profile.yml
-data applications reports` and unpack it in the new clone). Without them the new machine starts
-with an empty tracker; `./kb import-resume-repo .resume-repo` rebuilds the already-applied history
-from your resume repo.
+Your personal data is not in this public repo: `config/profile.yml` (contact details, CTC, form
+answers), `resume/`, `data/` (the tracker database), `applications/` and `reports/`. It syncs through a
+**private** GitHub repo named in `config/sync.yml`:
+
+```bash
+./kb sync --first-upload     # once, on the computer that has your real job data
+./kb sync --setup            # once, on every other computer
+```
+
+From then on `./kb` downloads newer data before each command and uploads changes after it. If two
+computers changed data separately, it stops and asks which copy to keep. Run `./kb sync` after editing
+`config/profile.yml` by hand. `.env` (your API key) never syncs; create it on each computer.
+
+Claude Code chats and Claude's own memory also stay on the computer where they happened. A preference
+that should apply everywhere belongs in `CLAUDE.md` or `config/`.
+
+### PDFs on Windows
+
+Smart App Control may block tectonic because it is unsigned. `./kb tailor` and `./kb cover` then build the
+same PDF with a workflow in your private resume repo, which takes a minute or two and needs the GitHub CLI
+signed in (`gh auth login`). Mac and Linux build locally. Details are in [docs/SETUP.md](docs/SETUP.md).
 
 ## Daily use
 
@@ -132,6 +149,7 @@ The CLI on its own:
 ./kb referrals --open         # all referral threads; ./kb referral <thread id> shows the drafts
 ./kb referral-status <thread id> connect_sent   # connected, asked, replied, referred, declined, nudged
 ./kb summary                  # today's report
+./kb sync                     # sync private data now (also automatic around every command)
 ./kb --help                   # everything else
 ```
 
@@ -160,6 +178,8 @@ karnabaan/
   llm.py                Claude calls: score, prepare, tailor plan (structured output)
   prepare.py            answer pack + resume choice
   tailor.py             LaTeX tailoring, one-page fitting, cover letter PDF, git publish
+  remote_pdf.py         builds PDFs on GitHub when this computer cannot run tectonic
+  sync.py               private data sync between computers
   referrals.py          contacts, referral threads, message drafts, follow-up scheduling
   tracker.py            xlsx export, daily summary
   dashboard.py          local JSON API + file downloads
@@ -170,6 +190,7 @@ config/
   companies.yml         boards to poll, services firms to exclude
   resume.yml            resume repo, master .tex, pinned bullets, header links
   referrals.yml         networks to ask (college, past employer), message templates, follow-up timing
+  sync.yml              private repo that holds your synced data
   portals.yml           filters for the optional career-ops scan
   profile.example.yml   template for your private config/profile.yml
 .claude/commands/       /daily-run, /portals, /apply and /referrals agent playbooks
@@ -192,5 +213,8 @@ tests/                  pytest suite
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest -q            # Windows: .venv/Scripts/python.exe -m pytest -q
 ```
+
+Every pull request also runs setup, and the tests on macOS, Linux and Windows,
+and a PDF build on macOS and Linux.

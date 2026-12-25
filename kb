@@ -3,5 +3,9 @@
 ROOT="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 if [ -f "$ROOT/.env" ]; then set -a; . "$ROOT/.env"; set +a; fi
 [ -n "${ANTHROPIC_API_KEY:-}" ] || unset ANTHROPIC_API_KEY  # empty key must not shadow an `ant auth login` profile
-if [ ! -x "$ROOT/.venv/bin/python" ]; then echo "Run scripts/setup.sh first." >&2; exit 1; fi
-exec "$ROOT/.venv/bin/python" -m karnabaan.cli "$@"
+PY="$ROOT/.venv/bin/python"
+[ -x "$PY" ] || PY="$ROOT/.venv/Scripts/python.exe"  # Windows (Git Bash)
+if [ ! -x "$PY" ]; then echo "Run scripts/setup.sh first." >&2; exit 1; fi
+export PYTHONUTF8=1  # Windows consoles and files default to a legacy code page
+export KARNABAAN_AUTOSYNC="${KARNABAAN_AUTOSYNC:-1}"  # keep private data in step with your other computers
+exec "$PY" -m karnabaan.cli "$@"

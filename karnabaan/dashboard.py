@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import sys
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from . import config, db, referrals
+from . import config, db, referrals, sync
 
 WEB = Path(__file__).with_name("web")
 PIPELINE = ("shortlisted", "prepared", "awaiting_approval", "approved", "submitted",
@@ -244,6 +246,11 @@ class Handler(BaseHTTPRequestHandler):
         if u.path in ("/", "/index.html"):
             return self._send(200, (WEB / "index.html").read_bytes(), "text/html; charset=utf-8")
         if u.path == "/api/jobs":
+            if sync.automatic():  # show what your other computer changed
+                try:
+                    sync.before()
+                except sync.SyncError as e:
+                    print(f"Sync: {e}", file=sys.stderr)
             scope = parse_qs(u.query).get("scope", ["pipeline"])[0]
             return self._send_json(200, api_jobs(scope))
         if len(parts) == 3 and parts[:2] == ["api", "job"] and parts[2].isdigit():
@@ -284,6 +291,16 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length) or b"{}")
         except json.JSONDecodeError:
             return self._send_json(400, {"error": "bad json"})
+        if not sync.automatic():
+            return self._post(parts, body)
+        try:
+            sync.before()
+        except sync.SyncError as e:
+            return self._send_json(409, {"error": f"Sync: {e}"})
+        self._post(parts, body)
+        threading.Thread(target=sync.after).start()
+
+    def _post(self, parts: list[str], body: dict[str, Any]) -> None:
         if len(parts) == 3 and parts[:2] == ["api", "job"] and parts[2].isdigit():
             return self._send_json(*update_job(int(parts[2]), body))
         if len(parts) == 4 and parts[:2] == ["api", "job"] and parts[2].isdigit() and parts[3] == "referrals":
