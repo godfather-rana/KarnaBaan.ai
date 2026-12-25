@@ -38,7 +38,7 @@ if V="$(.tools/tectonic --version 2>/dev/null)"; then
 else
   echo "WARNING: .tools/tectonic does not run on this computer." >&2
   if [ -x .venv/Scripts/python.exe ]; then
-    echo "Windows Smart App Control blocks it because it is unsigned. PDFs are built on GitHub instead;" >&2
+    echo "Windows may block it because it is unsigned (Smart App Control). PDFs are built on GitHub instead;" >&2
     echo "that needs the GitHub CLI (https://cli.github.com) signed in with: gh auth login" >&2
   fi
 fi

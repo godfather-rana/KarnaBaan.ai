@@ -42,7 +42,7 @@ Optional history import (CSV with `company,title,url,applied_on,source`):
 
 ## PDFs on Windows
 
-Smart App Control may block tectonic because it is unsigned. `./kb tailor` and `./kb cover` then build the PDF
+Smart App Control may block tectonic because it is unsigned, and it does not run on every Windows PC. `./kb tailor` and `./kb cover` then build the PDF
 with the `Build PDF` workflow in your private resume repo, which takes a minute or two and needs the GitHub CLI
 signed in (`gh auth login`). Mac and Linux build locally. The workflow uses this repo's `main` branch.
 

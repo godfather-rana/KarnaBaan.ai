@@ -216,4 +216,5 @@ tests/                  pytest suite
 .venv/bin/python -m pytest -q            # Windows: .venv/Scripts/python.exe -m pytest -q
 ```
 
-Every pull request also runs setup, the tests and a PDF build on macOS, Linux and Windows.
+Every pull request also runs setup, and the tests on macOS, Linux and Windows,
+and a PDF build on macOS and Linux.

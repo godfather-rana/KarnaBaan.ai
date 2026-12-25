@@ -180,13 +180,13 @@ def engine_path() -> Path:
 
 @functools.cache
 def engine_runs() -> bool:
-    """False only when Windows refuses to start tectonic (Smart App Control); PDFs are then built on GitHub."""
+    """False when tectonic is installed but does not work on this Windows PC (Smart App Control blocks it, or a
+    system library is missing); PDFs are then built on GitHub."""
     engine = engine_path()
     if os.name != "nt" or not engine.exists():
         return True  # a missing engine gets compile_pdf's own message
     try:
-        subprocess.run([str(engine), "--version"], capture_output=True, timeout=60)
-        return True
+        return subprocess.run([str(engine), "--version"], capture_output=True, timeout=60).returncode == 0
     except OSError:
         return False
 
