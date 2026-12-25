@@ -6,7 +6,7 @@
 - Keep a human in the loop at the only irreversible step: submitting.
 - Never fabricate: every claim traces back to the master resume or the private profile.
 - Run locally. Personal data never leaves the machine except to the Claude API (for scoring and
-  drafting) and to your own private resume repository.
+  drafting) and to your own private GitHub repositories (resume, and synced data if you set it up).
 
 ## Components
 
