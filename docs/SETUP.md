@@ -30,7 +30,7 @@ This creates `.venv`, installs `requirements.txt`, downloads tectonic into `.too
 Clone your resume repo into `.resume-repo/` (gitignored) so `tailor` and `publish` can use it:
 
 ```bash
-git clone https://github.com/<you>/resume.git .resume-repo
+git clone -c core.longpaths=true https://github.com/<you>/resume.git .resume-repo
 ./kb import-resume-repo .resume-repo   # treat earlier tailored applications as already applied
 ```
 

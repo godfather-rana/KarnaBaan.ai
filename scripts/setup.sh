@@ -15,6 +15,7 @@ if [ -z "$PY" ] && python -c 'import sys; sys.exit(sys.version_info < (3, 11))' 
 [ -d .venv ] || "$PY" -m venv .venv
 VPY=.venv/bin/python
 [ -x "$VPY" ] || VPY=.venv/Scripts/python.exe  # Windows (Git Bash)
+"$VPY" -m pip --version >/dev/null 2>&1 || "$VPY" -m ensurepip --upgrade >/dev/null  # uv makes virtualenvs without pip
 "$VPY" -m pip install -q --upgrade pip
 "$VPY" -m pip install -q -r requirements.txt
 echo "Python env ready (.venv)"

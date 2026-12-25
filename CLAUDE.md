@@ -55,6 +55,15 @@ commit it. Personal facts (contact details, CTC, notice period) stay in the giti
 - **Referrals:** AIT Pune alumni and ex-Druva people first (`config/referrals.yml`).
 - **Portals:** Hirist is a main portal alongside LinkedIn, Naukri, Instahyre and Wellfound; he often asks for referrals at companies found there (`config/search.yml`).
 - **Sign-ins:** he signs in himself. Wellfound needs his sign-in before applying there.
+- **Cover letter:** every application includes one, with a copy in his GitHub resume repo (`./kb publish`).
+- **AI-native roles:** the resume summary leads with his AI-first work, using only facts in the master resume.
+- **Master resume:** keep Machine Learning and MongoDB out of it.
+- **New portals:** the first time a portal is used, show him the jobs found before scoring, tailoring or applying.
+- **Referral roles:** make the tailored resume first. He asks for the referral himself.
+- **LinkedIn messages:** keep them short.
+- **Resume order:** Druva above Momentum Robotics.
+- **Excluded companies:** ask before applying to one. A yes is a one-time exception and doesn't change the list.
+- **Seniority:** skip roles far above his experience.
 
 ## Commands
 

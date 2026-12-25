@@ -9,6 +9,13 @@ candidate:
   email: you@example.com
   phone: "+91 90000 00000"
   location: Pune, Maharashtra, India
+  address:                    # only for forms that ask for a postal address
+    line1: 1 Example Street
+    line2: Example Area
+    city: Pune
+    state: Maharashtra
+    postal_code: "000000"
+    country: India
   portfolio: https://example.com
   linkedin: https://www.linkedin.com/in/your-handle/
   github: https://github.com/your-handle

@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime as dt
 import os
 import platform
+import re
 import sqlite3
 import subprocess
 import sys
@@ -23,8 +24,10 @@ from . import config
 
 PATHS = ["config/profile.yml", "resume", "applications", "reports", "data"]
 EXCLUDE = [":(exclude)data/tracker.xlsx", ":(exclude,glob)data/*-journal", ":(exclude,glob)data/*-wal",
-           ":(exclude,glob)data/*-shm", ":(exclude,glob)**/.DS_Store"]
+           ":(exclude,glob)data/*-shm", ":(exclude,glob)data/*.bak*",
+           ":(exclude,glob)**/.DS_Store"]
 FETCH_EVERY = 60  # seconds; commands run back to back do not each ask GitHub for news
+MAX_LOOSE_KB = 150_000
 _thread_lock = threading.RLock()
 
 
@@ -49,13 +52,27 @@ def automatic() -> bool:
     return os.environ.get("KARNABAAN_AUTOSYNC") == "1" and enabled()
 
 
-def _git(*args: str, check: bool = True, timeout: int = 300) -> subprocess.CompletedProcess:
+def _git(*args: str, check: bool = True, timeout: int = 1800) -> subprocess.CompletedProcess:
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
     r = subprocess.run(["git", "--git-dir", str(_dir()), "--work-tree", str(config.ROOT), *args], cwd=config.ROOT,
                        capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=timeout)
     if check and r.returncode != 0:
         raise SyncError(f"git {args[0]} failed: {(r.stderr or r.stdout).strip()[:800]}")
     return r
+
+
+def _configure() -> None:
+    """Git settings for the data repository; ./kb sync reapplies them so every computer stays current."""
+    url = config.load("sync.yml")["repo_url"]
+    # Store every file byte for byte, whatever the public repo's .gitattributes or this machine's git settings say.
+    for key, value in (("core.bare", "false"), ("core.autocrlf", "false"), ("core.longpaths", "true"),
+                       ("core.quotepath", "false"), ("core.precomposeunicode", "true"), ("remote.origin.url", url),
+                       ("http.postBuffer", "157286400"),  # large uploads fail with HTTP 400 on the default
+                       ("http.lowSpeedLimit", "1000"), ("http.lowSpeedTime", "30"),  # give up on a stalled line, not a slow one
+                       ("remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")):
+        _git("config", key, value)
+    (_dir() / "info").mkdir(exist_ok=True)
+    (_dir() / "info" / "attributes").write_text("* -text\n", encoding="utf-8")
 
 
 def _rev(ref: str) -> str | None:
@@ -91,7 +108,7 @@ def _locked() -> Iterator[None]:
 
 def _fetch() -> None:
     try:
-        r = _git("fetch", "--quiet", "origin", check=False, timeout=60)
+        r = _git("fetch", "--quiet", "origin", check=False)
     except subprocess.TimeoutExpired:
         raise Offline("GitHub did not answer")
     if r.returncode != 0:
@@ -127,6 +144,10 @@ def _commit() -> bool:
         return False
     _git("-c", "user.name=KarnaBaan", "-c", "user.email=karnabaan@localhost", "commit", "--quiet", "--allow-empty",
          "-m", f"Data from {platform.node()} at {dt.datetime.now().astimezone().isoformat(timespec='seconds')}")
+    # Each change stores the whole database (about 10 MB) until git packs it down to a few KB.
+    loose_kb = re.search(r"^size: (\d+)", _git("count-objects", "-v").stdout, re.M)
+    if loose_kb and int(loose_kb.group(1)) > MAX_LOOSE_KB:
+        _git("repack", "-d", "--quiet", check=False)
     return True
 
 
@@ -180,6 +201,7 @@ def now() -> str:
     if not enabled():
         raise SyncError("Sync is not set up on this computer. Run: ./kb sync --setup")
     with _locked():
+        _configure()
         return _reconcile(fetch=True)
 
 
@@ -241,17 +263,10 @@ def setup(first_upload: bool) -> str:
     """Connect this computer. The first one uploads its data; every other one downloads it."""
     if enabled():
         raise SyncError("Sync is already set up on this computer. Run: ./kb sync")
-    url = config.load("sync.yml")["repo_url"]
     if not _dir().exists():
         subprocess.run(["git", "init", "--quiet", "--bare", str(_dir())], check=True, capture_output=True)
     _git("symbolic-ref", "HEAD", "refs/heads/main")
-    # Store every file byte for byte, whatever the public repo's .gitattributes or this machine's git settings say.
-    for key, value in (("core.bare", "false"), ("core.autocrlf", "false"), ("core.longpaths", "true"),
-                       ("core.quotepath", "false"), ("core.precomposeunicode", "true"), ("remote.origin.url", url),
-                       ("remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")):
-        _git("config", key, value)
-    (_dir() / "info").mkdir(exist_ok=True)
-    (_dir() / "info" / "attributes").write_text("* -text\n", encoding="utf-8")
+    _configure()
     with _locked():
         _fetch()
         remote = _rev("refs/remotes/origin/main")

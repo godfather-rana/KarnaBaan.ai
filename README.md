@@ -89,7 +89,7 @@ scripts/setup.sh                     # venv, dependencies, tectonic, config/prof
 
 1. Fill `config/profile.yml` with your real details (`./kb check` lists what is missing).
 2. Point `config/resume.yml` at your resume repo and its master `.tex`, then clone it:
-   `git clone <your resume repo> .resume-repo`.
+   `git clone -c core.longpaths=true <your resume repo> .resume-repo`.
 3. Give Claude access: put `ANTHROPIC_API_KEY` in `.env`, or sign in once with `ant auth login`.
 4. Review `config/search.yml` (roles, skills, locations, cutoff) and `config/companies.yml`.
 

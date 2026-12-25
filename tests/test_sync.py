@@ -47,6 +47,7 @@ def both(pc):
     (mac / "config" / "profile.yml").write_bytes(b"a: 1\r\nb: 2\n")
     (mac / ".env").write_text("ANTHROPIC_API_KEY=secret")
     (mac / "data" / "tracker.xlsx").write_text("derived")
+    (mac / "data" / "karnabaan.db.bak-portals").write_text("old copy")
     sync.setup(first_upload=True)
     win = pc("win")
     (win / "config" / "profile.yml").write_text("empty: true")
@@ -59,6 +60,7 @@ def test_setup_copies_data_but_not_secrets(both):
     assert read_db(win) == ["one"]
     assert (win / "config" / "profile.yml").read_bytes() == b"a: 1\r\nb: 2\n"  # byte for byte
     assert not (win / ".env").exists() and not (win / "data" / "tracker.xlsx").exists()
+    assert not list((win / "data").glob("*.bak*"))
     assert [p.read_text() for p in (win / ".sync-backup").rglob("profile.yml")] == ["empty: true"]
 
 
@@ -142,3 +144,12 @@ def test_busy_database_is_skipped_not_copied(both):
 
 def test_tests_never_sync_automatically():
     assert not sync.automatic()
+
+
+def test_local_history_is_packed(both, monkeypatch):
+    _, _, win = both
+    monkeypatch.setattr(sync, "MAX_LOOSE_KB", 0)
+    write_db(win, "two")
+    sync.now()
+    assert "count: 0\n" in sync._git("count-objects", "-v").stdout
+    assert sync._git("config", "http.postBuffer").stdout.strip() == "157286400"
