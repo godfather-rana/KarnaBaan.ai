@@ -64,6 +64,13 @@ commit it. Personal facts (contact details, CTC, notice period) stay in the giti
 - `/referrals <job id>` — find AIT Pune alumni and ex-Druva people at that company, draft messages, track them.
 - `./kb followups` — applications and referral threads due today.
 
+## Sync between computers
+
+Ameet uses a Windows PC and a Mac. `./kb` syncs the private data (`profile.yml`, `resume/`, `applications/`,
+`reports/`, `data/`) through the private `karnabaan-data` repo before and after every command. After editing
+one of those files directly, run `./kb sync`. If it says both computers changed, show Ameet the message
+and ask which copy to keep; never choose for him. Never commit that data to this public repo.
+
 ## Files
 
 - `config/profile.yml` — Ameet's facts (gitignored; template in `config/profile.example.yml`). `./kb check` lists the gaps.

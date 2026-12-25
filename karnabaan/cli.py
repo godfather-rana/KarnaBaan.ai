@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import config, db, filters, prepare, referrals, sources, tracker
+from . import config, db, filters, prepare, referrals, sources, sync, tracker
 
 MIN_JD_CHARS = 400
 
@@ -227,8 +227,8 @@ def cmd_prepare(a: argparse.Namespace) -> None:
         pack = prepare.write_pack(r, profile, score, drafted)
         db.set_status(conn, a.id, "prepared", f"pack in {pack['folder'].relative_to(config.ROOT)}",
                       resume_version=pack["resume_version"],
-                      cover_letter_path=str(pack["cover_path"].relative_to(config.ROOT)) if pack["cover_path"] else None,
-                      answers_path=str(pack["answers_path"].relative_to(config.ROOT)))
+                      cover_letter_path=pack["cover_path"].relative_to(config.ROOT).as_posix() if pack["cover_path"] else None,
+                      answers_path=pack["answers_path"].relative_to(config.ROOT).as_posix())
     print(f"Prepared {pack['folder']}")
     if pack["needs_user_input"]:
         print("Needs your input before any form asks for it: " + ", ".join(pack["needs_user_input"]))
@@ -245,7 +245,7 @@ def cmd_tailor(a: argparse.Namespace) -> None:
         plan = json.loads(Path(a.plan_file).read_text()) if a.plan_file else llm.tailor_plan(tailor.parse(master), r, score)
         out = tailor.tailor(r, config.profile(), plan)
         cover_pdf = tailor.build_cover_pdf(r, config.profile())
-        rel_pdf = str(out["pdf"].relative_to(config.ROOT))
+        rel_pdf = out["pdf"].relative_to(config.ROOT).as_posix()
         conn.execute("UPDATE jobs SET resume_path=?, resume_version=?, updated_at=? WHERE id=?",
                      (rel_pdf, out["version"], db.now(), a.id))
         db.log(conn, a.id, "tailored", {"pdf": rel_pdf, "why": plan.get("why"), "summary_rejected": out["summary_problems"]})
@@ -592,6 +592,17 @@ def cmd_need_jd(a: argparse.Namespace) -> None:
     print(f"{len(rows)} jobs need a description")
 
 
+def cmd_sync(a: argparse.Namespace) -> None:
+    try:
+        if a.setup or a.first_upload:
+            result = sync.setup(a.first_upload)
+        else:
+            result = sync.keep(a.keep) if a.keep else sync.now()
+    except sync.SyncError as e:
+        raise SystemExit(f"Sync: {e}")
+    print(f"Sync: {result}")
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="kb", description="KarnaBaan job pipeline. Nothing here clicks Submit.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -765,8 +776,24 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--source")
     s.set_defaults(fn=cmd_need_jd)
 
+    s = sub.add_parser("sync", help="sync private data with your other computers (./kb also does this around every command)")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--setup", action="store_true", help="connect this computer and download the data")
+    g.add_argument("--first-upload", action="store_true", help="connect the computer that has the real data and upload it")
+    g.add_argument("--keep", choices=("mine", "theirs"), help="after separate changes on two computers: which copy to keep")
+    s.set_defaults(fn=cmd_sync)
+
     a = p.parse_args(argv)
-    a.fn(a)
+    if a.fn is cmd_sync or not sync.automatic():
+        return a.fn(a)
+    try:
+        sync.before()
+    except sync.SyncError as e:
+        raise SystemExit(f"Sync: {e}")
+    try:
+        a.fn(a)
+    finally:
+        sync.after()
 
 
 if __name__ == "__main__":

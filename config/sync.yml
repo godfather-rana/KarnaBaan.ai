@@ -1,0 +1,3 @@
+# Your private data (job database, profile, resume, applications, reports) is kept in this PRIVATE
+# repository so every computer has the same copy. Set up with `./kb sync --setup`; see docs/SETUP.md.
+repo_url: https://github.com/godfather-rana/karnabaan-data.git

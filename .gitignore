@@ -12,6 +12,8 @@ reports/
 data/
 *.db
 .resume-repo/
+.sync.git/
+.sync-backup/
 
 # Tooling
 .venv/

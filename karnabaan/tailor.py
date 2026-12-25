@@ -9,7 +9,9 @@ the master.
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -141,6 +143,9 @@ def page_count(pdf: Path) -> int:
 
 def fit_one_page(tex: str, tex_path: Path, orders: list[list[str]]) -> tuple[Path, list[str], list[str]]:
     """Compile; while over one page, tighten layout, then drop the lowest-ranked bullet."""
+    if not engine_runs():
+        from . import remote_pdf
+        return remote_pdf.build("resume", tex, tex_path)
     applied: list[str] = []
     dropped: list[str] = []
     preamble, body = split_body(tex)
@@ -166,8 +171,31 @@ def fit_one_page(tex: str, tex_path: Path, orders: list[list[str]]) -> tuple[Pat
         body = body[:target.start("inner")] + inner + body[target.end("inner"):]
 
 
-def compile_pdf(tex_path: Path) -> Path:
+def engine_path() -> Path:
     engine = (config.ROOT / resume_cfg()["latex_engine"]).resolve()
+    if not engine.exists():
+        engine = engine.with_name(engine.name + ".exe")  # Windows
+    return engine
+
+
+@functools.cache
+def engine_runs() -> bool:
+    """False only when Windows refuses to start tectonic (Smart App Control); PDFs are then built on GitHub."""
+    engine = engine_path()
+    if os.name != "nt" or not engine.exists():
+        return True  # a missing engine gets compile_pdf's own message
+    try:
+        subprocess.run([str(engine), "--version"], capture_output=True, timeout=60)
+        return True
+    except OSError:
+        return False
+
+
+def compile_pdf(tex_path: Path) -> Path:
+    if not engine_runs():
+        from . import remote_pdf
+        return remote_pdf.build("plain", tex_path.read_text(encoding="utf-8"), tex_path)[0]
+    engine = engine_path()
     if not engine.exists():
         raise SystemExit(f"LaTeX engine missing at {engine}. Run: scripts/setup.sh")
     r = subprocess.run([str(engine), "-X", "compile", tex_path.name], cwd=tex_path.parent,
@@ -267,7 +295,7 @@ def publish(job: Any, score: dict[str, Any] | None) -> dict[str, str]:
     push = run("push", "--quiet")
     if push.returncode != 0:
         raise SystemExit(f"git push failed: {push.stderr}")
-    return {"folder": str(rel), "url": f"{cfg['github_web']}/{rel}"}
+    return {"folder": rel.as_posix(), "url": f"{cfg['github_web']}/{rel.as_posix()}"}
 
 
 COVER_TEMPLATE = r"""\documentclass[letterpaper,11pt]{article}
